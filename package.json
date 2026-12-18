@@ -18,7 +18,9 @@
     "status": "node bin/token-ledger.mjs status",
     "dev:web": "vite --config web/vite.config.ts",
     "build:web": "vite build --config web/vite.config.ts",
-    "build:static": "node scripts/build-static.mjs"
+    "build:static": "node scripts/build-static.mjs",
+    "install:desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-desktop.ps1",
+    "uninstall:desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/uninstall-desktop.ps1"
   },
   "engines": {
     "node": ">=24.0.0"

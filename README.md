@@ -40,6 +40,9 @@ npm run proxy
 # 5. 开启 Windows 每 30 分钟后台静默同步（加 -GitPublish 可同时自动更新 GitHub Pages 数据）
 .\scripts\install-scheduler.ps1 -IntervalMinutes 30 -GitPublish
 
-# 6. 构建个人网站纯静态部署包 (dist-static/)
+# 6. 一键安装 Windows 桌面端快捷方式（桌面 + 开始菜单，带独立窗口与自定义图标）
+npm run install:desktop
+
+# 7. 构建个人网站纯静态部署包 (dist-static/)
 npm run build:static
 ```

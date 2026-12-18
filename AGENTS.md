@@ -36,6 +36,7 @@ This file gives Codex (and any future AI agent) complete architectural, data, an
   - `build-static.mjs`: Builds `dist-static/` with `VITE_STATIC_MODE=true` and fresh `stats.json`.
   - `run-sync.ps1`, `run-hidden.vbs`, `install-scheduler.ps1`, `uninstall-scheduler.ps1`: Non-admin Windows Task Scheduler silent 30-minute background sync (`TokenLedgerSync`), supporting `-ExportPath` and optional `-GitPublish` to auto-push `public-data/stats.json`.
   - `install-proxy-startup.ps1`, `uninstall-proxy-startup.ps1`: Optional silent logon task for local API proxy.
+  - `generate-icon.ps1`, `launch-desktop.ps1`, `install-desktop.ps1`, `uninstall-desktop.ps1`: Lightweight Windows standalone desktop app launcher (Edge/Chrome `--app` mode with isolated profile, auto-start/auto-stop local backend, multi-resolution `assets/token-ledger.ico`, Desktop + Start Menu shortcuts).
 - `.github/workflows/pages.yml`: CI test + static build + automatic GitHub Pages deployment using `public-data/stats.json`.
 - `docs/superpowers/`: Original approved design spec and implementation plan.
 

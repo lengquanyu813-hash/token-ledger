@@ -1,0 +1,15 @@
+{
+  "name": "Token Ledger · AI Agent 长期账本",
+  "short_name": "Token Ledger",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    {
+      "src": "./icon-256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    }
+  ]
+}
