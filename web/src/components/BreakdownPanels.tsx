@@ -94,7 +94,7 @@ export const BreakdownPanels: React.FC<Props> = ({
                   >
                     <div className="rank-top">
                       <span className="rank-name">
-                        <BrandLogo agentId={a.id} size={22} />
+                        <BrandLogo agentId={a.id} size={28} />
                         <span className="rank-title">{a.name}</span>
                       </span>
                       <span className="rank-val mono">
@@ -147,7 +147,7 @@ export const BreakdownPanels: React.FC<Props> = ({
                 >
                   <div className="rank-top">
                     <span className="rank-name model-name" title={m.model}>
-                      <BrandLogo model={m.model} provider={m.provider} size={22} />
+                      <BrandLogo model={m.model} provider={m.provider} size={28} />
                       <span className="rank-title mono">{m.model}</span>
                     </span>
                     <span className="rank-val mono">

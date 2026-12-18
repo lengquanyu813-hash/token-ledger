@@ -68,7 +68,7 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                       <td>
                         <div className="agent-cell">
                           <span className="chevron">{isOpen ? '▾' : '▸'}</span>
-                          <BrandLogo agentId={a.id} size={22} />
+                          <BrandLogo agentId={a.id} size={26} />
                           <strong>{a.name}</strong>
                         </div>
                       </td>
@@ -96,7 +96,7 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                         <tr key={`${a.id}-${m.model}`} className="model-subrow">
                           <td colSpan={2} className="subrow-indent">
                             <div className="agent-cell">
-                              <BrandLogo model={m.model} provider={m.provider} size={18} />
+                              <BrandLogo model={m.model} provider={m.provider} size={22} />
                               <span className="mono">{m.model}</span>
                             </div>
                           </td>

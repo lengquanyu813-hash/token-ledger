@@ -95,12 +95,16 @@ function serveStaticFile(res, staticDir, pathname) {
 
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const headers = { 'content-type': contentType };
+  if (ext === '.html' || ext === '.webmanifest') {
+    headers['cache-control'] = 'no-cache, no-store, must-revalidate';
+  }
   const stream = fs.createReadStream(filePath);
   stream.on('error', () => {
     if (!res.headersSent) sendJson(res, 500, { error: 'Failed to read static asset' });
     else res.end();
   });
-  res.writeHead(200, { 'content-type': contentType });
+  res.writeHead(200, headers);
   stream.pipe(res);
 }
 
