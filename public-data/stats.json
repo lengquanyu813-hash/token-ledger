@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T08:32:37.228Z",
+  "generatedAt": "2026-12-18T08:37:54.708Z",
   "timezone": "Asia/Shanghai",
   "summary": {
-    "totalTokens": 2838287123,
-    "inputTokens": 72909481,
-    "cacheReadTokens": 2754359442,
+    "totalTokens": 2861444692,
+    "inputTokens": 73008882,
+    "cacheReadTokens": 2777387294,
     "cacheWriteTokens": 0,
-    "outputTokens": 11018200,
-    "reasoningTokens": 1590421,
+    "outputTokens": 11048516,
+    "reasoningTokens": 1592786,
     "estimatedCostUsd": 31.5152,
-    "totalEvents": 17273,
+    "totalEvents": 17356,
     "activeDays": 84,
     "firstDate": "2026-05-25",
     "lastDate": "2026-12-18"
@@ -24,14 +24,14 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 2182953559,
-      "inputTokens": 41256505,
-      "cacheReadTokens": 2136663356,
+      "totalTokens": 2200203098,
+      "inputTokens": 41308455,
+      "cacheReadTokens": 2153845477,
       "cacheWriteTokens": 0,
-      "outputTokens": 5033698,
-      "reasoningTokens": 1590421,
+      "outputTokens": 5049166,
+      "reasoningTokens": 1592786,
       "estimatedCostUsd": 10.4337,
-      "events": 11784,
+      "events": 11850,
       "firstDate": "2026-05-28",
       "lastDate": "2026-12-18"
     },
@@ -43,14 +43,14 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 269466559,
-      "inputTokens": 23416944,
-      "cacheReadTokens": 242887830,
+      "totalTokens": 275374589,
+      "inputTokens": 23464395,
+      "cacheReadTokens": 248733561,
       "cacheWriteTokens": 0,
-      "outputTokens": 3161785,
+      "outputTokens": 3176633,
       "reasoningTokens": 0,
       "estimatedCostUsd": null,
-      "events": 2160,
+      "events": 2177,
       "firstDate": "2026-12-04",
       "lastDate": "2026-12-18"
     },
@@ -97,14 +97,14 @@
     {
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "totalTokens": 1396817999,
-      "inputTokens": 19861046,
-      "cacheReadTokens": 1374704135,
+      "totalTokens": 1414067538,
+      "inputTokens": 19912996,
+      "cacheReadTokens": 1391886256,
       "cacheWriteTokens": 0,
-      "outputTokens": 2252818,
-      "reasoningTokens": 780040,
+      "outputTokens": 2268286,
+      "reasoningTokens": 782405,
       "estimatedCostUsd": null,
-      "events": 5828
+      "events": 5894
     },
     {
       "model": "gpt-6.1-sol",
@@ -181,14 +181,14 @@
     {
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "totalTokens": 87688744,
-      "inputTokens": 4557946,
-      "cacheReadTokens": 81727078,
+      "totalTokens": 93596774,
+      "inputTokens": 4605397,
+      "cacheReadTokens": 87572809,
       "cacheWriteTokens": 0,
-      "outputTokens": 1403720,
+      "outputTokens": 1418568,
       "reasoningTokens": 0,
       "estimatedCostUsd": null,
-      "events": 545
+      "events": 562
     },
     {
       "model": "gemini-4-hydrogen-high",
@@ -2153,28 +2153,28 @@
     },
     {
       "date": "2026-12-18",
-      "totalTokens": 58702011,
-      "inputTokens": 1615189,
-      "cacheReadTokens": 56727228,
+      "totalTokens": 81859580,
+      "inputTokens": 1714590,
+      "cacheReadTokens": 79755080,
       "cacheWriteTokens": 0,
-      "outputTokens": 359594,
-      "reasoningTokens": 3137,
+      "outputTokens": 389910,
+      "reasoningTokens": 5502,
       "estimatedCostUsd": null,
-      "events": 480,
+      "events": 563,
       "byAgent": {
         "antigravity": {
-          "total": 23524676,
-          "input": 1084489,
-          "cacheRead": 22136669,
+          "total": 29432706,
+          "input": 1131940,
+          "cacheRead": 27982400,
           "cacheWrite": 0,
-          "output": 303518
+          "output": 318366
         },
         "codex": {
-          "total": 35177335,
-          "input": 530700,
-          "cacheRead": 34590559,
+          "total": 52426874,
+          "input": 582650,
+          "cacheRead": 51772680,
           "cacheWrite": 0,
-          "output": 56076
+          "output": 71544
         }
       }
     }
@@ -3865,28 +3865,28 @@
       "agent": "antigravity",
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "total": 18948983,
-      "input": 775061,
-      "cacheRead": 17932187,
+      "total": 24857013,
+      "input": 822512,
+      "cacheRead": 23777918,
       "cacheWrite": 0,
-      "output": 241735,
+      "output": 256583,
       "reasoning": 0,
       "costUsd": null,
-      "events": 105
+      "events": 122
     },
     {
       "date": "2026-12-18",
       "agent": "codex",
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "total": 6889590,
-      "input": 219468,
-      "cacheRead": 6659335,
+      "total": 24139129,
+      "input": 271418,
+      "cacheRead": 23841456,
       "cacheWrite": 0,
-      "output": 10787,
-      "reasoning": 2136,
+      "output": 26255,
+      "reasoning": 4501,
       "costUsd": null,
-      "events": 35
+      "events": 101
     },
     {
       "date": "2026-12-18",
