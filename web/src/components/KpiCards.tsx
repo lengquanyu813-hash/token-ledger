@@ -1,8 +1,9 @@
 import React from 'react';
+import type { CurrencyCode } from '../types.ts';
 import {
+  formatCurrency,
   formatExact,
   formatTokens,
-  formatUsd,
   type AgentWithModels,
   type DerivedDashboardData,
 } from '../utils/aggregate.ts';
@@ -11,10 +12,11 @@ interface Props {
   summary: DerivedDashboardData['summary'];
   agents: AgentWithModels[];
   showCost: boolean;
+  currency: CurrencyCode;
   onSelectAgent: (id: string) => void;
 }
 
-export const KpiCards: React.FC<Props> = ({ summary, agents, showCost, onSelectAgent }) => {
+export const KpiCards: React.FC<Props> = ({ summary, agents, showCost, currency, onSelectAgent }) => {
   return (
     <section className="kpi-section">
       <div className="kpi-grid">
@@ -22,10 +24,14 @@ export const KpiCards: React.FC<Props> = ({ summary, agents, showCost, onSelectA
           <div className="kpi-label">累计消耗总 Token</div>
           <div className="kpi-value num-display">{formatTokens(summary.totalTokens)}</div>
           <div className="kpi-meta">
-            精确值 <span className="mono">{formatExact(summary.totalTokens)}</span>
+            精确 <span className="mono">{formatExact(summary.totalTokens)}</span>
             {showCost && (
-              <span className="kpi-cost"> · 参考费用 {formatUsd(summary.estimatedCostUsd)}</span>
+              <span className="kpi-cost"> · 参考 {formatCurrency(summary.estimatedCostUsd, currency)}</span>
             )}
+          </div>
+          <div className="kpi-sub-row">
+            <span>最近一日 <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong></span>
+            <span>日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
           </div>
         </div>
 

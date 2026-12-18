@@ -224,6 +224,40 @@ describe('SQLite ledger & safe external DB copy', () => {
 
       assert.equal(ledger.deleteManualEvent(created.id), true);
       assert.equal(ledger.db.prepare('SELECT COUNT(*) as c FROM usage_events').get().c, 1);
+
+      // Verify sync_runs auto-prunes beyond 500 rows
+      for (let i = 0; i < 510; i++) {
+        ledger.recordSyncRun({ collector: 'test', status: 'ok', files_scanned: 0, events_upserted: 0, tokens_added: 0 });
+      }
+      assert.ok(ledger.db.prepare('SELECT COUNT(*) as c FROM sync_runs').get().c <= 500);
+
+      // Verify recalculateCosts updates unpriced rows with new pricing
+      ledger.upsertEvents([
+        {
+          event_key: 'recalc:1',
+          occurred_at: '2026-12-18T11:00:00Z',
+          local_date: '2026-12-18',
+          agent: 'custom-bot',
+          agent_display_name: 'Custom Bot',
+          source: 'api-proxy',
+          provider: 'custom',
+          model: 'future-model-x',
+          input_tokens: 1_000_000,
+          output_tokens: 500_000,
+          total_tokens: 1_500_000,
+          estimated_cost_usd: null,
+        },
+      ]);
+      // Updating includeInExport on an api-proxy agent preserves inferred 'api-agent' category
+      const meta = ledger.upsertAgentMeta('custom-bot', { includeInExport: false });
+      assert.equal(meta.category, 'api-agent');
+
+      const recalc = ledger.recalculateCosts({
+        models: { 'future-model-x': { input: 2, cacheRead: 0.5, cacheWrite: 2, output: 8 } },
+      });
+      assert.ok(recalc.updated >= 1);
+      const updatedRow = ledger.db.prepare("SELECT estimated_cost_usd FROM usage_events WHERE event_key = 'recalc:1'").get();
+      assert.equal(updatedRow.estimated_cost_usd, 6);
     } finally {
       if (ledger) ledger.close();
       fs.rmSync(dir, { recursive: true, force: true });

@@ -9,12 +9,18 @@ interface Props {
   onRefresh: () => Promise<void>;
 }
 
-type TabKey = 'sync' | 'manual' | 'import' | 'proxy' | 'agents';
+type TabKey = 'sync' | 'manual' | 'import' | 'pricing' | 'proxy' | 'agents';
 
 export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }) => {
   const [tab, setTab] = useState<TabKey>('sync');
   const [statusMsg, setStatusMsg] = useState<string>('');
   const [busy, setBusy] = useState(false);
+
+  // Pricing editor form
+  const [pModel, setPModel] = useState('');
+  const [pInput, setPInput] = useState('1.0');
+  const [pCacheRead, setPCacheRead] = useState('0.1');
+  const [pOutput, setPOutput] = useState('5.0');
 
   // Manual form (create & inline edit)
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -169,6 +175,31 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
     });
   }
 
+  async function handleSavePricing(e: React.FormEvent) {
+    e.preventDefault();
+    const key = pModel.trim().toLowerCase();
+    if (!key) return;
+    await runAction(async () => {
+      const res = await fetch('/api/pricing', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          models: {
+            [key]: {
+              input: Number(pInput) || 0,
+              cacheRead: Number(pCacheRead) || 0,
+              cacheWrite: Number(pInput) || 0,
+              output: Number(pOutput) || 0,
+            },
+          },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '保存单价失败');
+      return `已保存 ${key} 单价并重算历史费用（更新 ${data.recalc?.updated ?? 0} 条记录）`;
+    });
+  }
+
   async function handleToggleExport(agent: string, currentInclude: number) {
     await runAction(async () => {
       const next = currentInclude ? false : true;
@@ -183,6 +214,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
   }
 
   const proxyBase = `http://${live.proxyInfo.host}:${live.proxyInfo.port}`;
+  const localOrigin = typeof window !== 'undefined' ? window.location.origin : 'http://127.0.0.1:4789';
 
   return (
     <div className="drawer-backdrop" onClick={onClose}>
@@ -202,6 +234,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
             ['sync', '采集与导出'],
             ['manual', '手动补录'],
             ['import', '批量导入/回滚'],
+            ['pricing', '模型单价'],
             ['proxy', 'API 代理接入'],
             ['agents', '公开可见性'],
           ].map(([k, label]) => (
@@ -451,6 +484,84 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
             </div>
           )}
 
+          {tab === 'pricing' && (
+            <div className="stack">
+              <p className="card-sub">
+                自定义模型参考单价（单位：美元 / 百万 Token，支持前缀匹配），保存后会自动持久化到本机 <code>data/pricing.custom.json</code> 并立即重算历史估算费用：
+              </p>
+              <form className="form-grid" onSubmit={handleSavePricing}>
+                <label className="span-2">
+                  <span>模型名或前缀（点击下方列表可快速填入）</span>
+                  <input
+                    value={pModel}
+                    onChange={(e) => setPModel(e.target.value)}
+                    placeholder="例如 gpt-6.2-sol 或 qwen4-max"
+                    required
+                  />
+                </label>
+                <label>
+                  <span>新增输入 ($ / 1M)</span>
+                  <input type="number" step="0.01" min="0" value={pInput} onChange={(e) => setPInput(e.target.value)} />
+                </label>
+                <label>
+                  <span>缓存读取 ($ / 1M)</span>
+                  <input type="number" step="0.01" min="0" value={pCacheRead} onChange={(e) => setPCacheRead(e.target.value)} />
+                </label>
+                <label className="span-2">
+                  <span>输出 ($ / 1M)</span>
+                  <input type="number" step="0.01" min="0" value={pOutput} onChange={(e) => setPOutput(e.target.value)} />
+                </label>
+                <div className="span-2">
+                  <button type="submit" className="btn btn-primary" disabled={busy}>
+                    保存单价并重算历史费用
+                  </button>
+                </div>
+              </form>
+
+              <h3>账本中已出现的模型 ({live.stats.models.length})</h3>
+              <div className="table-wrap">
+                <table className="ledger-table compact">
+                  <thead>
+                    <tr>
+                      <th>模型</th>
+                      <th className="num">总 Token</th>
+                      <th className="num">当前参考费 ($)</th>
+                      <th />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {live.stats.models.map((m) => (
+                      <tr key={`${m.model}-${m.provider}`}>
+                        <td className="mono">{m.model}</td>
+                        <td className="num mono">{formatTokens(m.totalTokens)}</td>
+                        <td className="num mono">
+                          {m.estimatedCostUsd !== null ? `$${m.estimatedCostUsd.toFixed(2)}` : '未配置'}
+                        </td>
+                        <td className="num">
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            type="button"
+                            onClick={() => {
+                              setPModel(m.model);
+                              const existing = live.pricing?.models?.[m.model.toLowerCase()];
+                              if (existing) {
+                                setPInput(String(existing.input));
+                                setPCacheRead(String(existing.cacheRead));
+                                setPOutput(String(existing.output));
+                              }
+                            }}
+                          >
+                            编辑单价
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {tab === 'proxy' && (
             <div className="stack">
               <p className="card-sub">
@@ -469,7 +580,7 @@ GEMINI_BASE_URL=${proxyBase}/proxy/my-gemini-bot/gemini`}</pre>
               </div>
               <div className="code-block">
                 <div className="code-title">轻量 REST 直接上报（适合任意脚本/语言）</div>
-                <pre>{`curl -X POST http://127.0.0.1:4789/api/events \\
+                <pre>{`curl -X POST ${localOrigin}/api/events \\
   -H "Content-Type: application/json" \\
   -d '{"agent":"my-script","model":"deepseek-chat","input_tokens":1200,"output_tokens":350}'`}</pre>
               </div>

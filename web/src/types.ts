@@ -134,6 +134,21 @@ export interface AgentMetaRow {
   include_in_export: number;
 }
 
+export interface ModelRate {
+  input: number;
+  cacheRead: number;
+  cacheWrite: number;
+  output: number;
+}
+
+export interface PricingTable {
+  currency: string;
+  unit: string;
+  models: Record<string, ModelRate>;
+}
+
+export type CurrencyCode = 'CNY' | 'USD';
+
 export interface LiveDashboardPayload {
   mode: 'live';
   stats: StatsSnapshot;
@@ -141,6 +156,7 @@ export interface LiveDashboardPayload {
   importBatches: ImportBatch[];
   manualEvents: ManualEventRow[];
   agentsMeta: AgentMetaRow[];
+  pricing?: PricingTable;
   proxyInfo: {
     host: string;
     port: number;

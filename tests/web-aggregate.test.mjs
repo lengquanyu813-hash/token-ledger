@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { filterAndAggregate, formatTokens } from '../web/src/utils/aggregate.ts';
+import { filterAndAggregate, formatTokens, formatCurrency } from '../web/src/utils/aggregate.ts';
 
 const SAMPLE_SNAPSHOT = {
   schemaVersion: 1,
@@ -119,12 +119,18 @@ describe('Web dashboard client-side aggregation & formatting', () => {
       range: 'all',
       agent: 'codex',
       model: 'all',
-      granularity: 'month',
+      granularity: 'day',
     });
     assert.equal(resAgent.summary.totalTokens, 10000);
+    assert.equal(resAgent.summary.latestDayTokens, 6000);
+    assert.equal(resAgent.summary.dailyAvgTokens, 5000);
     assert.equal(resAgent.agents.length, 1);
-    assert.equal(resAgent.series.length, 1);
-    assert.equal(resAgent.series[0].bucket, '2026-12');
+    assert.equal(resAgent.series.length, 2);
+    assert.equal(resAgent.series[0].cumulative, 4000);
+    assert.equal(resAgent.series[1].cumulative, 10000);
+    assert.equal(formatCurrency(10, 'USD'), '$10.00');
+    assert.equal(formatCurrency(10, 'CNY', 7.2), '¥72.00');
+    assert.equal(formatCurrency(null, 'CNY'), '—');
 
     const resModel = filterAndAggregate(SAMPLE_SNAPSHOT, {
       range: 'all',

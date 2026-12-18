@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import type { DashboardFilter } from './types.ts';
-import { filterAndAggregate } from './utils/aggregate.ts';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { CurrencyCode, DashboardFilter } from './types.ts';
+import { filterAndAggregate, formatTokens } from './utils/aggregate.ts';
 import { loadDashboardData, type LoadedDashboard } from './utils/dataSource.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { KpiCards } from './components/KpiCards.tsx';
@@ -16,6 +16,10 @@ export const App: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
   const [showCost, setShowCost] = useState(false);
+  const [currency, setCurrency] = useState<CurrencyCode>('CNY');
+  const [toast, setToast] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
+  const autoSyncTriggeredRef = useRef(false);
+
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     if (typeof window !== 'undefined') {
       const saved = window.localStorage.getItem('token-ledger-theme');
@@ -39,34 +43,71 @@ export const App: React.FC = () => {
     } catch {}
   }, [theme]);
 
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 4200);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   const fetchAll = useCallback(async () => {
     try {
       const data = await loadDashboardData();
       setLoaded(data);
       setError(null);
+      return data;
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      return null;
     }
   }, []);
 
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+  const triggerSync = useCallback(
+    async (silent = false) => {
+      setSyncing(true);
+      try {
+        const res = await fetch('/api/sync', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        await fetchAll();
+        if (data.totalTokensAdded > 0) {
+          setToast({
+            type: 'ok',
+            text: `同步完成：新增 +${formatTokens(data.totalTokensAdded)} Token`,
+          });
+        } else if (!silent) {
+          setToast({ type: 'ok', text: '已是最新数据，无新增 Token' });
+        }
+      } catch (err) {
+        if (!silent) {
+          setToast({
+            type: 'error',
+            text: `同步失败：${err instanceof Error ? err.message : String(err)}`,
+          });
+        }
+      } finally {
+        setSyncing(false);
+      }
+    },
+    [fetchAll]
+  );
 
-  const handleSyncNow = async () => {
-    if (!loaded || loaded.mode !== 'live') return;
-    setSyncing(true);
-    try {
-      await fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: '{}',
-      });
-      await fetchAll();
-    } finally {
-      setSyncing(false);
-    }
-  };
+  useEffect(() => {
+    fetchAll().then((data) => {
+      if (
+        data?.mode === 'live' &&
+        !autoSyncTriggeredRef.current &&
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('autosync') === '1'
+      ) {
+        autoSyncTriggeredRef.current = true;
+        triggerSync(true);
+      }
+    });
+  }, [fetchAll, triggerSync]);
 
   const derived = useMemo(() => {
     if (!loaded) return null;
@@ -79,7 +120,7 @@ export const App: React.FC = () => {
         <div className="card error-box">
           <h2>无法加载 Token 账本数据</h2>
           <p>{error}</p>
-          <button className="btn btn-primary" onClick={fetchAll}>
+          <button className="btn btn-primary" onClick={() => fetchAll()}>
             重试加载
           </button>
         </div>
@@ -97,6 +138,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
+      {toast && (
+        <div className={`toast-bar toast-${toast.type}`} role="status">
+          <span>{toast.text}</span>
+          <button className="toast-close" onClick={() => setToast(null)} aria-label="关闭提示">
+            ×
+          </button>
+        </div>
+      )}
+
       <HeaderBar
         mode={loaded.mode}
         filter={filter}
@@ -105,11 +155,13 @@ export const App: React.FC = () => {
         modelOptions={derived.allModelOptions}
         showCost={showCost}
         onToggleCost={() => setShowCost((v) => !v)}
+        currency={currency}
+        onToggleCurrency={() => setCurrency((c) => (c === 'CNY' ? 'USD' : 'CNY'))}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         generatedAt={loaded.stats.generatedAt}
         syncing={syncing}
-        onSyncNow={handleSyncNow}
+        onSyncNow={() => triggerSync(false)}
         onOpenManage={() => setManageOpen(true)}
       />
 
@@ -118,6 +170,7 @@ export const App: React.FC = () => {
           summary={derived.summary}
           agents={derived.agents}
           showCost={showCost}
+          currency={currency}
           onSelectAgent={(id) =>
             setFilter((prev) => ({ ...prev, agent: prev.agent === id ? 'all' : id }))
           }
@@ -137,13 +190,14 @@ export const App: React.FC = () => {
           selectedAgent={filter.agent}
           selectedModel={filter.model}
           showCost={showCost}
+          currency={currency}
           onSelectAgent={(id) => setFilter((prev) => ({ ...prev, agent: id }))}
           onSelectModel={(model) => setFilter((prev) => ({ ...prev, model }))}
         />
 
         <ActivityHeatmap cells={derived.heatmap} />
 
-        <AgentTable agents={derived.agents} showCost={showCost} />
+        <AgentTable agents={derived.agents} showCost={showCost} currency={currency} />
       </main>
 
       <footer className="footer-note">
@@ -155,7 +209,9 @@ export const App: React.FC = () => {
           open={manageOpen}
           live={loaded.live}
           onClose={() => setManageOpen(false)}
-          onRefresh={fetchAll}
+          onRefresh={async () => {
+            await fetchAll();
+          }}
         />
       )}
     </div>

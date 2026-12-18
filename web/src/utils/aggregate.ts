@@ -54,10 +54,20 @@ export function formatExact(n: number): string {
 }
 
 export function formatUsd(n: number | null): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return '—';
-  if (n === 0) return '$0.00';
-  if (n < 0.01) return `$${n.toFixed(4)}`;
-  return `$${n.toFixed(2)}`;
+  return formatCurrency(n, 'USD');
+}
+
+export function formatCurrency(
+  usd: number | null,
+  currency: 'CNY' | 'USD' = 'CNY',
+  cnyRate = 7.2
+): string {
+  if (usd === null || usd === undefined || !Number.isFinite(usd)) return '—';
+  const symbol = currency === 'CNY' ? '¥' : '$';
+  const val = currency === 'CNY' ? usd * cnyRate : usd;
+  if (val === 0) return `${symbol}0.00`;
+  if (val < 0.01) return `${symbol}${val.toFixed(4)}`;
+  return `${symbol}${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 function addDays(dateStr: string, deltaDays: number): string {
@@ -92,6 +102,7 @@ function toBucketKey(dateStr: string, granularity: Granularity): string {
 export interface SeriesBucket {
   bucket: string;
   total: number;
+  cumulative: number;
   input: number;
   cacheRead: number;
   cacheWrite: number;
@@ -136,6 +147,8 @@ export interface DerivedDashboardData {
     totalEvents: number;
     activeDays: number;
     activeAgents: number;
+    latestDayTokens: number;
+    dailyAvgTokens: number;
     firstDate: string | null;
     lastDate: string | null;
   };
@@ -182,11 +195,14 @@ export function filterAndAggregate(
     totalEvents: 0,
     activeDays: 0,
     activeAgents: 0,
+    latestDayTokens: 0,
+    dailyAvgTokens: 0,
     firstDate: null as string | null,
     lastDate: null as string | null,
   };
   let summaryCostSum = 0;
   let summaryHasCost = false;
+  const dayTotalMap = new Map<string, number>();
 
   const agentAcc = new Map<
     string,
@@ -223,6 +239,7 @@ export function filterAndAggregate(
     if (cutoff && r.date < cutoff) continue;
 
     activeDaySet.add(r.date);
+    dayTotalMap.set(r.date, (dayTotalMap.get(r.date) || 0) + r.total);
     summary.totalTokens += r.total;
     summary.inputTokens += r.input;
     summary.cacheReadTokens += r.cacheRead;
@@ -343,6 +360,7 @@ export function filterAndAggregate(
       b = {
         bucket: bKey,
         total: 0,
+        cumulative: 0,
         input: 0,
         cacheRead: 0,
         cacheWrite: 0,
@@ -369,6 +387,8 @@ export function filterAndAggregate(
   summary.cacheHitRate = totalInputAll > 0 ? (summary.cacheReadTokens / totalInputAll) * 100 : 0;
   summary.activeDays = activeDaySet.size;
   summary.activeAgents = agentAcc.size;
+  summary.latestDayTokens = summary.lastDate ? (dayTotalMap.get(summary.lastDate) || 0) : 0;
+  summary.dailyAvgTokens = summary.activeDays > 0 ? Math.round(summary.totalTokens / summary.activeDays) : 0;
   summary.estimatedCostUsd = summaryHasCost ? Math.round(summaryCostSum * 10000) / 10000 : null;
 
   const agents: AgentWithModels[] = [...agentAcc.values()]
@@ -421,6 +441,11 @@ export function filterAndAggregate(
     .sort((x, y) => y.totalTokens - x.totalTokens);
 
   const series = [...seriesAcc.values()].sort((x, y) => x.bucket.localeCompare(y.bucket));
+  let runningTotal = 0;
+  for (const b of series) {
+    runningTotal += b.total;
+    b.cumulative = runningTotal;
+  }
 
   // Build full 365-day heatmap grid ending on anchor date
   const heatmap: HeatmapCell[] = [];

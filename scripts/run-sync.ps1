@@ -1,12 +1,14 @@
 param(
   [string]$ExportPath = "",
-  [switch]$GitPublish
+  [switch]$GitPublish,
+  [int]$PublishCooldownMinutes = 120
 )
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $ProjectRoot "data"
 $LogFile = Join-Path $LogDir "sync.log"
+$LastPublishFile = Join-Path $LogDir "last-git-publish.txt"
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 
 # Rotate log if larger than 2 MB
@@ -34,23 +36,48 @@ $Code = $LASTEXITCODE
 $ErrorActionPreference = $PrevPref
 
 if ($Code -eq 0 -and $GitPublish) {
-  $PublicStats = Join-Path $ProjectRoot "public-data\stats.json"
-  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PublicStats) | Out-Null
-  $ErrorActionPreference = "Continue"
-  & $NodeCmd $CliPath export --out $PublicStats 2>&1 | ForEach-Object {
-    Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
+  $ShouldPublish = $true
+  if ($PublishCooldownMinutes -gt 0 -and (Test-Path -LiteralPath $LastPublishFile)) {
+    try {
+      $lastStr = (Get-Content -LiteralPath $LastPublishFile -Raw).Trim()
+      $lastDt = [DateTime]::Parse($lastStr)
+      $elapsedMin = ((Get-Date) - $lastDt).TotalMinutes
+      if ($elapsedMin -lt $PublishCooldownMinutes) {
+        $ShouldPublish = $false
+      }
+    } catch {}
   }
-  $Diff = & git -C $ProjectRoot status --porcelain -- public-data/stats.json 2>&1
-  if ($Diff) {
-    & git -C $ProjectRoot add public-data/stats.json 2>&1 | Out-Null
-    & git -C $ProjectRoot commit -m "chore(data): update sanitized token stats snapshot" -- public-data/stats.json 2>&1 | ForEach-Object {
+
+  if ($ShouldPublish) {
+    $PublicStats = Join-Path $ProjectRoot "public-data\stats.json"
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $PublicStats) | Out-Null
+    $ErrorActionPreference = "Continue"
+    & $NodeCmd $CliPath export --out $PublicStats 2>&1 | ForEach-Object {
       Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
     }
-    & git -C $ProjectRoot push origin main 2>&1 | ForEach-Object {
-      Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
+    $Diff = & git -C $ProjectRoot status --porcelain -- public-data/stats.json 2>&1
+    if ($Diff) {
+      # Rebase onto remote main first so edits from Codex or GitHub web never cause push rejection
+      & git -C $ProjectRoot pull --rebase --autostash origin main 2>&1 | ForEach-Object {
+        Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
+      }
+      if ($LASTEXITCODE -eq 0) {
+        & git -C $ProjectRoot add public-data/stats.json 2>&1 | Out-Null
+        & git -C $ProjectRoot commit -m "chore(data): update sanitized token stats snapshot" -- public-data/stats.json 2>&1 | ForEach-Object {
+          Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
+        }
+        & git -C $ProjectRoot push origin main 2>&1 | ForEach-Object {
+          Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "$_"
+        }
+        if ($LASTEXITCODE -eq 0) {
+          Set-Content -LiteralPath $LastPublishFile -Encoding UTF8 -Value (Get-Date).ToString("o")
+        }
+      } else {
+        Add-Content -LiteralPath $LogFile -Encoding UTF8 -Value "[$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')] Git rebase failed; skipped remote push this cycle."
+      }
     }
+    $ErrorActionPreference = $PrevPref
   }
-  $ErrorActionPreference = $PrevPref
 }
 
 $EndStamp = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")

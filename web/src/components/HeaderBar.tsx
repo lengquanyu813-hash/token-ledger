@@ -1,5 +1,5 @@
 import React from 'react';
-import type { DashboardFilter, TimeRange } from '../types.ts';
+import type { CurrencyCode, DashboardFilter, TimeRange } from '../types.ts';
 
 interface Props {
   mode: 'live' | 'static';
@@ -9,6 +9,8 @@ interface Props {
   modelOptions: string[];
   showCost: boolean;
   onToggleCost: () => void;
+  currency: CurrencyCode;
+  onToggleCurrency: () => void;
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   generatedAt: string;
@@ -33,6 +35,8 @@ export const HeaderBar: React.FC<Props> = ({
   modelOptions,
   showCost,
   onToggleCost,
+  currency,
+  onToggleCurrency,
   theme,
   onToggleTheme,
   generatedAt,
@@ -95,6 +99,15 @@ export const HeaderBar: React.FC<Props> = ({
           >
             {showCost ? '费用参考：开' : '费用参考：关'}
           </button>
+          {showCost && (
+            <button
+              className="btn btn-ghost"
+              onClick={onToggleCurrency}
+              title="切换参考费用币种（按 1 USD ≈ 7.2 CNY 换算）"
+            >
+              {currency === 'CNY' ? '¥ 人民币' : '$ 美元'}
+            </button>
+          )}
           <button className="btn btn-ghost" onClick={onToggleTheme} title="切换深浅色主题">
             {theme === 'dark' ? '浅色外观' : '深色外观'}
           </button>

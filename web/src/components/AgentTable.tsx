@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { formatExact, formatTokens, formatUsd, type AgentWithModels } from '../utils/aggregate.ts';
+import type { CurrencyCode } from '../types.ts';
+import { formatCurrency, formatExact, formatTokens, type AgentWithModels } from '../utils/aggregate.ts';
 
 interface Props {
   agents: AgentWithModels[];
   showCost: boolean;
+  currency: CurrencyCode;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -14,7 +16,7 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: '手动录入',
 };
 
-export const AgentTable: React.FC<Props> = ({ agents, showCost }) => {
+export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [sortBy, setSortBy] = useState<'totalTokens' | 'inputTokens' | 'cacheReadTokens' | 'outputTokens' | 'events'>('totalTokens');
 
@@ -92,7 +94,7 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost }) => {
                       <td className="num mono accent-cache">{formatTokens(a.cacheReadTokens)}</td>
                       <td className="num mono">{formatTokens(a.outputTokens)}</td>
                       <td className="num mono">{formatExact(a.events)}</td>
-                      {showCost && <td className="num mono">{formatUsd(a.estimatedCostUsd)}</td>}
+                      {showCost && <td className="num mono">{formatCurrency(a.estimatedCostUsd, currency)}</td>}
                     </tr>
 
                     {isOpen &&
@@ -109,7 +111,7 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost }) => {
                           <td className="num mono">{formatTokens(m.cacheReadTokens)}</td>
                           <td className="num mono">{formatTokens(m.outputTokens)}</td>
                           <td className="num mono">{formatExact(m.events)}</td>
-                          {showCost && <td className="num mono">{formatUsd(m.estimatedCostUsd)}</td>}
+                          {showCost && <td className="num mono">{formatCurrency(m.estimatedCostUsd, currency)}</td>}
                         </tr>
                       ))}
                   </React.Fragment>

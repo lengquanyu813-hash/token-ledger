@@ -2,7 +2,13 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
-import { estimateCostUsd, PROJECT_ROOT } from '../core/config.mjs';
+import {
+  estimateCostUsd,
+  getCustomPricingPath,
+  loadPricing,
+  PROJECT_ROOT,
+  saveCustomPricing,
+} from '../core/config.mjs';
 import { normalizeTokens, toLocalDate } from '../core/normalize.mjs';
 import { runSync } from '../collectors/registry.mjs';
 import { buildStatsSnapshot, writeStatsSnapshot } from '../core/exporter.mjs';
@@ -131,6 +137,7 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
           importBatches: listImportBatches(db, 30),
           manualEvents: db.listManualEvents(100),
           agentsMeta: db.listAgentMeta(),
+          pricing,
           proxyInfo: {
             host: config.proxy?.host || '127.0.0.1',
             port: config.proxy?.port ?? 4790,
@@ -141,6 +148,27 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
             })),
           },
         });
+        return;
+      }
+
+      // Pricing GET/PUT
+      if (method === 'GET' && pathname === '/api/pricing') {
+        sendJson(res, 200, pricing);
+        return;
+      }
+
+      if (method === 'PUT' && pathname === '/api/pricing') {
+        const body = await readJsonBody(req);
+        if (!body.models || typeof body.models !== 'object') {
+          sendJson(res, 400, { error: 'Missing required field: models' });
+          return;
+        }
+        const customPath = getCustomPricingPath(db.dbPath);
+        saveCustomPricing(body.models, customPath);
+        const refreshed = loadPricing(undefined, customPath);
+        pricing.models = refreshed.models;
+        const recalc = db.recalculateCosts(pricing);
+        sendJson(res, 200, { ok: true, pricing, recalc });
         return;
       }
 
@@ -177,8 +205,8 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
 
         const prepared = [];
         for (const item of list) {
-          if (!item || typeof item !== 'object' || !item.agent || typeof item.agent !== 'string') {
-            sendJson(res, 400, { error: 'Each event must include a string "agent" field' });
+          if (!item || typeof item !== 'object' || typeof item.agent !== 'string' || !item.agent.trim()) {
+            sendJson(res, 400, { error: 'Each event must include a non-empty string "agent" field' });
             return;
           }
           const norm = normalizeTokens({
@@ -221,7 +249,7 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
       // Create manual event
       if (method === 'POST' && pathname === '/api/manual') {
         const body = await readJsonBody(req);
-        if (!body.agent || typeof body.agent !== 'string') {
+        if (typeof body.agent !== 'string' || !body.agent.trim()) {
           sendJson(res, 400, { error: 'Missing required field: agent' });
           return;
         }
@@ -323,10 +351,24 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
         return;
       }
 
-      // Export static snapshot
+      // Export static snapshot (restrict custom outPath to project directory or configured exportPath)
       if (method === 'POST' && pathname === '/api/export') {
         const body = await readJsonBody(req);
-        const out = writeStatsSnapshot(db, config, body.outPath || config.exportPath);
+        let targetOut = config.exportPath;
+        if (body.outPath) {
+          const resolved = path.resolve(PROJECT_ROOT, String(body.outPath));
+          const allowedRoot = path.resolve(PROJECT_ROOT);
+          const allowedDefault = path.resolve(config.exportPath);
+          if (
+            resolved !== allowedDefault &&
+            !resolved.startsWith(allowedRoot + path.sep)
+          ) {
+            sendJson(res, 400, { error: 'outPath must be within project directory' });
+            return;
+          }
+          targetOut = resolved;
+        }
+        const out = writeStatsSnapshot(db, config, targetOut);
         sendJson(res, 200, {
           ok: true,
           outPath: out.outPath,

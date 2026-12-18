@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { loadConfig, loadPricing } from '../src/core/config.mjs';
+import { getCustomPricingPath, loadConfig, loadPricing } from '../src/core/config.mjs';
 import { openLedgerDb } from '../src/core/db.mjs';
 import { runSync } from '../src/collectors/registry.mjs';
 import { buildStatsSnapshot, writeStatsSnapshot } from '../src/core/exporter.mjs';
@@ -52,10 +52,17 @@ async function main() {
   });
 
   const config = loadConfig();
-  const pricing = loadPricing();
+  const pricing = loadPricing(undefined, getCustomPricingPath(config.dbPath));
   const ledger = openLedgerDb(config.dbPath);
 
   try {
+    if (cmd === 'recalc-costs') {
+      const r = ledger.recalculateCosts(pricing);
+      const exp = writeStatsSnapshot(ledger, config, values.out || config.exportPath);
+      console.log(`Recalculated costs: scanned=${r.totalScanned}, updated=${r.updated}; exported -> ${exp.outPath}`);
+      ledger.close();
+      return;
+    }
     if (cmd === 'sync') {
       const only = values.only ? values.only.split(',').map((s) => s.trim()).filter(Boolean) : null;
       const summary = await runSync({ db: ledger, config, pricing, only, force: values.force });

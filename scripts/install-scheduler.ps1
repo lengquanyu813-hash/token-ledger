@@ -2,6 +2,7 @@ param(
   [int]$IntervalMinutes = 30,
   [string]$ExportPath = "",
   [switch]$GitPublish,
+  [int]$PublishCooldownMinutes = 120,
   [string]$TaskName = "TokenLedgerSync",
   [switch]$DryRun
 )
@@ -24,7 +25,7 @@ if ($ExportPath -ne "") {
   $PsArgs += " -ExportPath `"$ExportPath`""
 }
 if ($GitPublish) {
-  $PsArgs += " -GitPublish"
+  $PsArgs += " -GitPublish -PublishCooldownMinutes $PublishCooldownMinutes"
 }
 
 $WScriptExe = "$env:SystemRoot\System32\wscript.exe"

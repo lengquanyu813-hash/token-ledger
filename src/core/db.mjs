@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { estimateCostUsd } from './config.mjs';
 import { normalizeTokens, toLocalDate } from './normalize.mjs';
 
 const SCHEMA_SQL = `
@@ -277,6 +278,11 @@ export function openLedgerDb(dbPath) {
       diagnostics: run.diagnostics ? JSON.stringify(run.diagnostics) : null,
       error_message: run.error_message ?? null,
     });
+    // Retain latest 500 sync_runs rows so long-running scheduled sync never bloats SQLite
+    db.exec(`
+      DELETE FROM sync_runs
+      WHERE id NOT IN (SELECT id FROM sync_runs ORDER BY id DESC LIMIT 500)
+    `);
     return Number(res.lastInsertRowid);
   }
 
@@ -388,7 +394,18 @@ export function openLedgerDb(dbPath) {
     const existing = db.prepare('SELECT * FROM agent_metadata WHERE agent = ?').get(agentId);
     const now = new Date().toISOString();
     const displayName = meta.displayName ?? meta.display_name ?? existing?.display_name ?? agentId;
-    const category = meta.category ?? existing?.category ?? 'other';
+    let inferredCategory = existing?.category;
+    if (!inferredCategory && !meta.category) {
+      const sample = db
+        .prepare('SELECT source FROM usage_events WHERE agent = ? ORDER BY id DESC LIMIT 1')
+        .get(agentId);
+      if (sample?.source === 'api-proxy' || sample?.source === 'api-ingest') {
+        inferredCategory = 'api-agent';
+      } else if (sample?.source === 'local-log') {
+        inferredCategory = 'local-agent';
+      }
+    }
+    const category = meta.category ?? inferredCategory ?? 'other';
     const color = meta.color !== undefined ? meta.color : (existing?.color ?? null);
     const includeInExport = meta.includeInExport !== undefined
       ? (meta.includeInExport ? 1 : 0)
@@ -414,13 +431,50 @@ export function openLedgerDb(dbPath) {
     return db.prepare('SELECT * FROM agent_metadata ORDER BY agent ASC').all();
   }
 
+  function recalculateCosts(pricing) {
+    const rows = db
+      .prepare(`
+        SELECT id, model, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
+        FROM usage_events
+      `)
+      .all();
+    const updStmt = db.prepare('UPDATE usage_events SET estimated_cost_usd = ? WHERE id = ?');
+    let updated = 0;
+
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const r of rows) {
+        const nextCost = estimateCostUsd(r.model, r, pricing);
+        if (nextCost !== r.estimated_cost_usd) {
+          updStmt.run(nextCost, r.id);
+          updated++;
+        }
+      }
+      db.exec('COMMIT');
+    } catch (err) {
+      db.exec('ROLLBACK');
+      throw err;
+    }
+
+    return { totalScanned: rows.length, updated };
+  }
+
   function safeBackupDb(destPath) {
     fs.mkdirSync(path.dirname(destPath), { recursive: true });
-    if (fs.existsSync(destPath)) {
-      fs.unlinkSync(destPath);
+    const tmpPath = `${destPath}.${process.pid}.${Date.now()}.tmp`;
+    if (fs.existsSync(tmpPath)) {
+      fs.unlinkSync(tmpPath);
     }
-    const escaped = destPath.replace(/'/g, "''");
-    db.exec(`VACUUM INTO '${escaped}'`);
+    try {
+      const escaped = tmpPath.replace(/'/g, "''");
+      db.exec(`VACUUM INTO '${escaped}'`);
+      fs.renameSync(tmpPath, destPath);
+    } catch (err) {
+      try {
+        if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+      } catch {}
+      throw err;
+    }
     return destPath;
   }
 
@@ -439,6 +493,7 @@ export function openLedgerDb(dbPath) {
     listManualEvents,
     upsertAgentMeta,
     listAgentMeta,
+    recalculateCosts,
     safeBackupDb,
   };
 }

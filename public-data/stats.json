@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T08:37:54.708Z",
+  "generatedAt": "2026-12-18T08:51:03.612Z",
   "timezone": "Asia/Shanghai",
   "summary": {
-    "totalTokens": 2861444692,
-    "inputTokens": 73008882,
-    "cacheReadTokens": 2777387294,
+    "totalTokens": 2892951388,
+    "inputTokens": 73147255,
+    "cacheReadTokens": 2808686940,
     "cacheWriteTokens": 0,
-    "outputTokens": 11048516,
-    "reasoningTokens": 1592786,
-    "estimatedCostUsd": 31.5152,
-    "totalEvents": 17356,
+    "outputTokens": 11117193,
+    "reasoningTokens": 1599331,
+    "estimatedCostUsd": 851.9992,
+    "totalEvents": 17463,
     "activeDays": 84,
     "firstDate": "2026-05-25",
     "lastDate": "2026-12-18"
@@ -24,14 +24,14 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 2200203098,
-      "inputTokens": 41308455,
-      "cacheReadTokens": 2153845477,
+      "totalTokens": 2224836252,
+      "inputTokens": 41382393,
+      "cacheReadTokens": 2178380945,
       "cacheWriteTokens": 0,
-      "outputTokens": 5049166,
-      "reasoningTokens": 1592786,
-      "estimatedCostUsd": 10.4337,
-      "events": 11850,
+      "outputTokens": 5072914,
+      "reasoningTokens": 1599331,
+      "estimatedCostUsd": 716.8135,
+      "events": 11939,
       "firstDate": "2026-05-28",
       "lastDate": "2026-12-18"
     },
@@ -43,14 +43,14 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 275374589,
-      "inputTokens": 23464395,
-      "cacheReadTokens": 248733561,
+      "totalTokens": 282248131,
+      "inputTokens": 23528830,
+      "cacheReadTokens": 255497739,
       "cacheWriteTokens": 0,
-      "outputTokens": 3176633,
+      "outputTokens": 3221562,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
-      "events": 2177,
+      "estimatedCostUsd": 97.7043,
+      "events": 2195,
       "firstDate": "2026-12-04",
       "lastDate": "2026-12-18"
     },
@@ -87,7 +87,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1114076,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 1.3918,
+      "estimatedCostUsd": 17.7918,
       "events": 1150,
       "firstDate": "2026-12-09",
       "lastDate": "2026-12-15"
@@ -97,14 +97,14 @@
     {
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "totalTokens": 1414067538,
-      "inputTokens": 19912996,
-      "cacheReadTokens": 1391886256,
+      "totalTokens": 1438422138,
+      "inputTokens": 19963438,
+      "cacheReadTokens": 1416170684,
       "cacheWriteTokens": 0,
-      "outputTokens": 2268286,
-      "reasoningTokens": 782405,
-      "estimatedCostUsd": null,
-      "events": 5894
+      "outputTokens": 2288016,
+      "reasoningTokens": 788927,
+      "estimatedCostUsd": 438.2725,
+      "events": 5974
     },
     {
       "model": "gpt-6.1-sol",
@@ -115,7 +115,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1363021,
       "reasoningTokens": 536623,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 117.3085,
       "events": 2089
     },
     {
@@ -133,14 +133,14 @@
     {
       "model": "gpt-6.3-astra",
       "provider": "openai",
-      "totalTokens": 237206532,
-      "inputTokens": 3917735,
-      "cacheReadTokens": 232770997,
+      "totalTokens": 237485086,
+      "inputTokens": 3941231,
+      "cacheReadTokens": 233022037,
       "cacheWriteTokens": 0,
-      "outputTokens": 517800,
-      "reasoningTokens": 28415,
-      "estimatedCostUsd": null,
-      "events": 1823
+      "outputTokens": 521818,
+      "reasoningTokens": 28438,
+      "estimatedCostUsd": 75.9361,
+      "events": 1832
     },
     {
       "model": "qwen4-max",
@@ -151,8 +151,20 @@
       "cacheWriteTokens": 0,
       "outputTokens": 911223,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 16.7813,
       "events": 704
+    },
+    {
+      "model": "gemini-4-neon-high",
+      "provider": "google",
+      "totalTokens": 100470316,
+      "inputTokens": 4669832,
+      "cacheReadTokens": 94336987,
+      "cacheWriteTokens": 0,
+      "outputTokens": 1463497,
+      "reasoningTokens": 0,
+      "estimatedCostUsd": 45.769,
+      "events": 580
     },
     {
       "model": "gpt-6-astra",
@@ -163,7 +175,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 377364,
       "reasoningTokens": 78158,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 40.1613,
       "events": 796
     },
     {
@@ -175,20 +187,8 @@
       "cacheWriteTokens": 0,
       "outputTokens": 319977,
       "reasoningTokens": 115320,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 32.6146,
       "events": 737
-    },
-    {
-      "model": "gemini-4-neon-high",
-      "provider": "google",
-      "totalTokens": 93596774,
-      "inputTokens": 4605397,
-      "cacheReadTokens": 87572809,
-      "cacheWriteTokens": 0,
-      "outputTokens": 1418568,
-      "reasoningTokens": 0,
-      "estimatedCostUsd": null,
-      "events": 562
     },
     {
       "model": "gemini-4-hydrogen-high",
@@ -199,7 +199,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 351508,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 13.7097,
       "events": 285
     },
     {
@@ -211,7 +211,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 611410,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 17.9595,
       "events": 773
     },
     {
@@ -223,7 +223,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 149617,
       "reasoningTokens": 35950,
-      "estimatedCostUsd": 8.3939,
+      "estimatedCostUsd": 10.0726,
       "events": 404
     },
     {
@@ -235,7 +235,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 286311,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 2.2965,
       "events": 327
     },
     {
@@ -247,7 +247,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 299164,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 10.0268,
       "events": 114
     },
     {
@@ -259,7 +259,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 93985,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 1.3918,
+      "estimatedCostUsd": 0.6094,
       "events": 132
     },
     {
@@ -271,7 +271,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 108868,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.4011,
       "events": 314
     },
     {
@@ -283,7 +283,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 123249,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.4664,
       "events": 55
     },
     {
@@ -295,7 +295,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 11988,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 4.7952,
       "events": 24
     },
     {
@@ -307,7 +307,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 53101,
       "reasoningTokens": 15915,
-      "estimatedCostUsd": 2.0399,
+      "estimatedCostUsd": 2.4478,
       "events": 107
     },
     {
@@ -319,7 +319,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 51292,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.2731,
       "events": 28
     },
     {
@@ -355,7 +355,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1877,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.3883,
       "events": 4
     },
     {
@@ -367,7 +367,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 183,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.0198,
       "events": 1
     }
   ],
@@ -440,7 +440,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 115375,
       "reasoningTokens": 9082,
-      "estimatedCostUsd": 1.081,
+      "estimatedCostUsd": 1.2283,
       "events": 73,
       "byAgent": {
         "claude-code": {
@@ -467,7 +467,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 9890,
       "reasoningTokens": 2909,
-      "estimatedCostUsd": 0.4324,
+      "estimatedCostUsd": 0.5188,
       "events": 23,
       "byAgent": {
         "codex": {
@@ -747,7 +747,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 15389,
       "reasoningTokens": 3924,
-      "estimatedCostUsd": 0.8709,
+      "estimatedCostUsd": 1.045,
       "events": 54,
       "byAgent": {
         "codex": {
@@ -827,7 +827,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 19498,
       "reasoningTokens": 1979,
-      "estimatedCostUsd": 0.5061,
+      "estimatedCostUsd": 0.6073,
       "events": 57,
       "byAgent": {
         "codex": {
@@ -847,7 +847,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 3917,
       "reasoningTokens": 710,
-      "estimatedCostUsd": 0.1187,
+      "estimatedCostUsd": 0.1424,
       "events": 13,
       "byAgent": {
         "codex": {
@@ -867,7 +867,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 62556,
       "reasoningTokens": 14282,
-      "estimatedCostUsd": 3.5781,
+      "estimatedCostUsd": 4.2937,
       "events": 183,
       "byAgent": {
         "codex": {
@@ -887,7 +887,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 63222,
       "reasoningTokens": 18940,
-      "estimatedCostUsd": 3.9396,
+      "estimatedCostUsd": 4.7275,
       "events": 148,
       "byAgent": {
         "codex": {
@@ -907,7 +907,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 43599,
       "reasoningTokens": 7102,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.936,
       "events": 50,
       "byAgent": {
         "codex": {
@@ -927,7 +927,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 10684,
       "reasoningTokens": 1458,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.3139,
       "events": 39,
       "byAgent": {
         "codex": {
@@ -947,7 +947,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 7367,
       "reasoningTokens": 1325,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.0962,
       "events": 37,
       "byAgent": {
         "codex": {
@@ -967,7 +967,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 45873,
       "reasoningTokens": 4659,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.6588,
       "events": 83,
       "byAgent": {
         "codex": {
@@ -987,7 +987,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 8857,
       "reasoningTokens": 676,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 1.8185,
       "events": 23,
       "byAgent": {
         "codex": {
@@ -1007,7 +1007,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 22044,
       "reasoningTokens": 1148,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 6.0897,
       "events": 166,
       "byAgent": {
         "codex": {
@@ -1027,7 +1027,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 7496,
       "reasoningTokens": 427,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 2.7818,
       "events": 55,
       "byAgent": {
         "codex": {
@@ -1047,7 +1047,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 424,
       "reasoningTokens": 39,
-      "estimatedCostUsd": 0.2515,
+      "estimatedCostUsd": 0.3018,
       "events": 3,
       "byAgent": {
         "codex": {
@@ -1067,7 +1067,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 6107,
       "reasoningTokens": 818,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 2.769,
       "events": 52,
       "byAgent": {
         "codex": {
@@ -1087,7 +1087,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 29738,
       "reasoningTokens": 1905,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 2.6602,
       "events": 51,
       "byAgent": {
         "codex": {
@@ -1107,7 +1107,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1885,
       "reasoningTokens": 26,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.0762,
       "events": 2,
       "byAgent": {
         "codex": {
@@ -1127,7 +1127,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1074,
       "reasoningTokens": 12,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.6371,
       "events": 5,
       "byAgent": {
         "codex": {
@@ -1147,7 +1147,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 65648,
       "reasoningTokens": 7327,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 3.1592,
       "events": 52,
       "byAgent": {
         "codex": {
@@ -1167,7 +1167,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 93215,
       "reasoningTokens": 30643,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 6.9376,
       "events": 124,
       "byAgent": {
         "codex": {
@@ -1187,7 +1187,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 84755,
       "reasoningTokens": 31651,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 10.6041,
       "events": 259,
       "byAgent": {
         "codex": {
@@ -1207,7 +1207,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 75637,
       "reasoningTokens": 12735,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 7.511,
       "events": 134,
       "byAgent": {
         "codex": {
@@ -1227,7 +1227,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 58362,
       "reasoningTokens": 19190,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 7.5981,
       "events": 170,
       "byAgent": {
         "codex": {
@@ -1247,7 +1247,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 38380,
       "reasoningTokens": 17652,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 2.5932,
       "events": 87,
       "byAgent": {
         "codex": {
@@ -1267,7 +1267,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 77745,
       "reasoningTokens": 25320,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 8.4532,
       "events": 217,
       "byAgent": {
         "codex": {
@@ -1287,7 +1287,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 240496,
       "reasoningTokens": 120806,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 17.853,
       "events": 296,
       "byAgent": {
         "codex": {
@@ -1307,7 +1307,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 197004,
       "reasoningTokens": 87265,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 14.2753,
       "events": 259,
       "byAgent": {
         "codex": {
@@ -1327,7 +1327,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 195433,
       "reasoningTokens": 88575,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 11.3152,
       "events": 180,
       "byAgent": {
         "codex": {
@@ -1347,7 +1347,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 77500,
       "reasoningTokens": 34340,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 3.9591,
       "events": 67,
       "byAgent": {
         "codex": {
@@ -1367,7 +1367,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 105165,
       "reasoningTokens": 47630,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 7.666,
       "events": 126,
       "byAgent": {
         "codex": {
@@ -1387,7 +1387,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 60814,
       "reasoningTokens": 27702,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.2129,
       "events": 94,
       "byAgent": {
         "codex": {
@@ -1407,7 +1407,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 60815,
       "reasoningTokens": 18475,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.1223,
       "events": 118,
       "byAgent": {
         "codex": {
@@ -1427,7 +1427,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 62843,
       "reasoningTokens": 34092,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 4.3083,
       "events": 87,
       "byAgent": {
         "codex": {
@@ -1447,7 +1447,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 13444,
       "reasoningTokens": 2577,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.9188,
       "events": 29,
       "byAgent": {
         "codex": {
@@ -1467,7 +1467,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 67455,
       "reasoningTokens": 29939,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 3.9751,
       "events": 57,
       "byAgent": {
         "codex": {
@@ -1487,7 +1487,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 18036,
       "reasoningTokens": 7569,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 3.4697,
       "events": 71,
       "byAgent": {
         "codex": {
@@ -1507,7 +1507,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 10674,
       "reasoningTokens": 3088,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 4.9334,
       "events": 49,
       "byAgent": {
         "codex": {
@@ -1527,7 +1527,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 134592,
       "reasoningTokens": 38435,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 14.8858,
       "events": 168,
       "byAgent": {
         "codex": {
@@ -1547,7 +1547,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 63038,
       "reasoningTokens": 18610,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.5089,
       "events": 103,
       "byAgent": {
         "codex": {
@@ -1567,7 +1567,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 74587,
       "reasoningTokens": 6924,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 12.987,
       "events": 312,
       "byAgent": {
         "codex": {
@@ -1587,7 +1587,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 102292,
       "reasoningTokens": 26979,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 9.699,
       "events": 140,
       "byAgent": {
         "codex": {
@@ -1607,7 +1607,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 103326,
       "reasoningTokens": 33276,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 12.2,
       "events": 133,
       "byAgent": {
         "codex": {
@@ -1627,7 +1627,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 51483,
       "reasoningTokens": 19355,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 9.3037,
       "events": 99,
       "byAgent": {
         "codex": {
@@ -1647,7 +1647,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 51891,
       "reasoningTokens": 17448,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.743,
       "events": 76,
       "byAgent": {
         "codex": {
@@ -1667,7 +1667,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 164438,
       "reasoningTokens": 59340,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 26.5571,
       "events": 328,
       "byAgent": {
         "codex": {
@@ -1687,7 +1687,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 56524,
       "reasoningTokens": 17966,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 5.1742,
       "events": 68,
       "byAgent": {
         "codex": {
@@ -1707,7 +1707,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 207225,
       "reasoningTokens": 72949,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 28.0139,
       "events": 408,
       "byAgent": {
         "codex": {
@@ -1727,7 +1727,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 52452,
       "reasoningTokens": 18415,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 8.4055,
       "events": 96,
       "byAgent": {
         "codex": {
@@ -1747,7 +1747,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 103161,
       "reasoningTokens": 25827,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 13.2764,
       "events": 111,
       "byAgent": {
         "codex": {
@@ -1767,7 +1767,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 9426,
       "reasoningTokens": 2182,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 0.504,
       "events": 16,
       "byAgent": {
         "codex": {
@@ -1787,7 +1787,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 656926,
       "reasoningTokens": 98770,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 50.9826,
       "events": 1164,
       "byAgent": {
         "antigravity": {
@@ -1814,7 +1814,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 654699,
       "reasoningTokens": 83581,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 77.1464,
       "events": 927,
       "byAgent": {
         "antigravity": {
@@ -1841,7 +1841,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 490104,
       "reasoningTokens": 44816,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 46.6405,
       "events": 1074,
       "byAgent": {
         "antigravity": {
@@ -1868,7 +1868,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 501659,
       "reasoningTokens": 130399,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 65.7518,
       "events": 572,
       "byAgent": {
         "antigravity": {
@@ -1895,7 +1895,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 129236,
       "reasoningTokens": 41843,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 25.2583,
       "events": 552,
       "byAgent": {
         "codex": {
@@ -1915,7 +1915,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 291743,
       "reasoningTokens": 27735,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 33.7664,
       "events": 799,
       "byAgent": {
         "antigravity": {
@@ -1949,7 +1949,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 149846,
       "reasoningTokens": 33357,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 31.2825,
       "events": 472,
       "byAgent": {
         "antigravity": {
@@ -1983,7 +1983,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 404218,
       "reasoningTokens": 21364,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 31.7995,
       "events": 625,
       "byAgent": {
         "antigravity": {
@@ -2017,7 +2017,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 849730,
       "reasoningTokens": 9188,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 33.7844,
       "events": 1212,
       "byAgent": {
         "codex": {
@@ -2044,7 +2044,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 960558,
       "reasoningTokens": 17006,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 50.5935,
       "events": 950,
       "byAgent": {
         "antigravity": {
@@ -2078,7 +2078,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 41775,
       "reasoningTokens": 2770,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 6.2237,
       "events": 164,
       "byAgent": {
         "codex": {
@@ -2098,7 +2098,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 270910,
       "reasoningTokens": 752,
-      "estimatedCostUsd": 1.3918,
+      "estimatedCostUsd": 11.2863,
       "events": 333,
       "byAgent": {
         "antigravity": {
@@ -2132,7 +2132,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 383263,
       "reasoningTokens": 0,
-      "estimatedCostUsd": null,
+      "estimatedCostUsd": 11.1336,
       "events": 162,
       "byAgent": {
         "antigravity": {
@@ -2153,28 +2153,28 @@
     },
     {
       "date": "2026-12-18",
-      "totalTokens": 81859580,
-      "inputTokens": 1714590,
-      "cacheReadTokens": 79755080,
+      "totalTokens": 113366276,
+      "inputTokens": 1852963,
+      "cacheReadTokens": 111054726,
       "cacheWriteTokens": 0,
-      "outputTokens": 389910,
-      "reasoningTokens": 5502,
-      "estimatedCostUsd": null,
-      "events": 563,
+      "outputTokens": 458587,
+      "reasoningTokens": 12047,
+      "estimatedCostUsd": 35.1786,
+      "events": 670,
       "byAgent": {
         "antigravity": {
-          "total": 29432706,
-          "input": 1131940,
-          "cacheRead": 27982400,
+          "total": 36306248,
+          "input": 1196375,
+          "cacheRead": 34746578,
           "cacheWrite": 0,
-          "output": 318366
+          "output": 363295
         },
         "codex": {
-          "total": 52426874,
-          "input": 582650,
-          "cacheRead": 51772680,
+          "total": 77060028,
+          "input": 656588,
+          "cacheRead": 76308148,
           "cacheWrite": 0,
-          "output": 71544
+          "output": 95292
         }
       }
     }
@@ -2247,7 +2247,7 @@
       "cacheWrite": 0,
       "output": 27822,
       "reasoning": 9082,
-      "costUsd": 0.7366,
+      "costUsd": 0.884,
       "events": 30
     },
     {
@@ -2261,7 +2261,7 @@
       "cacheWrite": 0,
       "output": 9890,
       "reasoning": 2909,
-      "costUsd": 0.4324,
+      "costUsd": 0.5188,
       "events": 23
     },
     {
@@ -2471,7 +2471,7 @@
       "cacheWrite": 0,
       "output": 15389,
       "reasoning": 3924,
-      "costUsd": 0.8709,
+      "costUsd": 1.045,
       "events": 54
     },
     {
@@ -2541,7 +2541,7 @@
       "cacheWrite": 0,
       "output": 19498,
       "reasoning": 1979,
-      "costUsd": 0.5061,
+      "costUsd": 0.6073,
       "events": 57
     },
     {
@@ -2555,7 +2555,7 @@
       "cacheWrite": 0,
       "output": 3917,
       "reasoning": 710,
-      "costUsd": 0.1187,
+      "costUsd": 0.1424,
       "events": 13
     },
     {
@@ -2569,7 +2569,7 @@
       "cacheWrite": 0,
       "output": 62556,
       "reasoning": 14282,
-      "costUsd": 3.5781,
+      "costUsd": 4.2937,
       "events": 183
     },
     {
@@ -2583,7 +2583,7 @@
       "cacheWrite": 0,
       "output": 63222,
       "reasoning": 18940,
-      "costUsd": 3.9396,
+      "costUsd": 4.7275,
       "events": 148
     },
     {
@@ -2597,7 +2597,7 @@
       "cacheWrite": 0,
       "output": 43599,
       "reasoning": 7102,
-      "costUsd": null,
+      "costUsd": 1.936,
       "events": 50
     },
     {
@@ -2611,7 +2611,7 @@
       "cacheWrite": 0,
       "output": 10684,
       "reasoning": 1458,
-      "costUsd": null,
+      "costUsd": 1.3139,
       "events": 39
     },
     {
@@ -2625,7 +2625,7 @@
       "cacheWrite": 0,
       "output": 7367,
       "reasoning": 1325,
-      "costUsd": null,
+      "costUsd": 1.0962,
       "events": 37
     },
     {
@@ -2639,7 +2639,7 @@
       "cacheWrite": 0,
       "output": 45873,
       "reasoning": 4659,
-      "costUsd": null,
+      "costUsd": 5.6588,
       "events": 83
     },
     {
@@ -2653,7 +2653,7 @@
       "cacheWrite": 0,
       "output": 8857,
       "reasoning": 676,
-      "costUsd": null,
+      "costUsd": 1.8185,
       "events": 23
     },
     {
@@ -2667,7 +2667,7 @@
       "cacheWrite": 0,
       "output": 22044,
       "reasoning": 1148,
-      "costUsd": null,
+      "costUsd": 6.0897,
       "events": 166
     },
     {
@@ -2681,7 +2681,7 @@
       "cacheWrite": 0,
       "output": 7496,
       "reasoning": 427,
-      "costUsd": null,
+      "costUsd": 2.7818,
       "events": 55
     },
     {
@@ -2695,7 +2695,7 @@
       "cacheWrite": 0,
       "output": 424,
       "reasoning": 39,
-      "costUsd": 0.2515,
+      "costUsd": 0.3018,
       "events": 3
     },
     {
@@ -2709,7 +2709,7 @@
       "cacheWrite": 0,
       "output": 6107,
       "reasoning": 818,
-      "costUsd": null,
+      "costUsd": 2.769,
       "events": 52
     },
     {
@@ -2723,7 +2723,7 @@
       "cacheWrite": 0,
       "output": 29738,
       "reasoning": 1905,
-      "costUsd": null,
+      "costUsd": 2.6602,
       "events": 51
     },
     {
@@ -2737,7 +2737,7 @@
       "cacheWrite": 0,
       "output": 1885,
       "reasoning": 26,
-      "costUsd": null,
+      "costUsd": 0.0762,
       "events": 2
     },
     {
@@ -2751,7 +2751,7 @@
       "cacheWrite": 0,
       "output": 1074,
       "reasoning": 12,
-      "costUsd": null,
+      "costUsd": 0.6371,
       "events": 5
     },
     {
@@ -2765,7 +2765,7 @@
       "cacheWrite": 0,
       "output": 65648,
       "reasoning": 7327,
-      "costUsd": null,
+      "costUsd": 3.1592,
       "events": 52
     },
     {
@@ -2779,7 +2779,7 @@
       "cacheWrite": 0,
       "output": 93215,
       "reasoning": 30643,
-      "costUsd": null,
+      "costUsd": 6.9376,
       "events": 124
     },
     {
@@ -2793,7 +2793,7 @@
       "cacheWrite": 0,
       "output": 84755,
       "reasoning": 31651,
-      "costUsd": null,
+      "costUsd": 10.6041,
       "events": 259
     },
     {
@@ -2807,7 +2807,7 @@
       "cacheWrite": 0,
       "output": 75637,
       "reasoning": 12735,
-      "costUsd": null,
+      "costUsd": 7.511,
       "events": 134
     },
     {
@@ -2821,7 +2821,7 @@
       "cacheWrite": 0,
       "output": 58362,
       "reasoning": 19190,
-      "costUsd": null,
+      "costUsd": 7.5981,
       "events": 170
     },
     {
@@ -2835,7 +2835,7 @@
       "cacheWrite": 0,
       "output": 38380,
       "reasoning": 17652,
-      "costUsd": null,
+      "costUsd": 2.5932,
       "events": 87
     },
     {
@@ -2849,7 +2849,7 @@
       "cacheWrite": 0,
       "output": 77745,
       "reasoning": 25320,
-      "costUsd": null,
+      "costUsd": 8.4532,
       "events": 217
     },
     {
@@ -2863,7 +2863,7 @@
       "cacheWrite": 0,
       "output": 207272,
       "reasoning": 100547,
-      "costUsd": null,
+      "costUsd": 14.6801,
       "events": 240
     },
     {
@@ -2877,7 +2877,7 @@
       "cacheWrite": 0,
       "output": 33224,
       "reasoning": 20259,
-      "costUsd": null,
+      "costUsd": 3.1729,
       "events": 56
     },
     {
@@ -2891,7 +2891,7 @@
       "cacheWrite": 0,
       "output": 197004,
       "reasoning": 87265,
-      "costUsd": null,
+      "costUsd": 14.2753,
       "events": 259
     },
     {
@@ -2905,7 +2905,7 @@
       "cacheWrite": 0,
       "output": 195433,
       "reasoning": 88575,
-      "costUsd": null,
+      "costUsd": 11.3152,
       "events": 180
     },
     {
@@ -2919,7 +2919,7 @@
       "cacheWrite": 0,
       "output": 77500,
       "reasoning": 34340,
-      "costUsd": null,
+      "costUsd": 3.9591,
       "events": 67
     },
     {
@@ -2933,7 +2933,7 @@
       "cacheWrite": 0,
       "output": 105165,
       "reasoning": 47630,
-      "costUsd": null,
+      "costUsd": 7.666,
       "events": 126
     },
     {
@@ -2947,7 +2947,7 @@
       "cacheWrite": 0,
       "output": 60814,
       "reasoning": 27702,
-      "costUsd": null,
+      "costUsd": 5.2129,
       "events": 94
     },
     {
@@ -2961,7 +2961,7 @@
       "cacheWrite": 0,
       "output": 60815,
       "reasoning": 18475,
-      "costUsd": null,
+      "costUsd": 5.1223,
       "events": 118
     },
     {
@@ -2975,7 +2975,7 @@
       "cacheWrite": 0,
       "output": 62843,
       "reasoning": 34092,
-      "costUsd": null,
+      "costUsd": 4.3083,
       "events": 87
     },
     {
@@ -2989,7 +2989,7 @@
       "cacheWrite": 0,
       "output": 12891,
       "reasoning": 2204,
-      "costUsd": null,
+      "costUsd": 0.8646,
       "events": 28
     },
     {
@@ -3003,7 +3003,7 @@
       "cacheWrite": 0,
       "output": 553,
       "reasoning": 373,
-      "costUsd": null,
+      "costUsd": 0.0542,
       "events": 1
     },
     {
@@ -3017,7 +3017,7 @@
       "cacheWrite": 0,
       "output": 67455,
       "reasoning": 29939,
-      "costUsd": null,
+      "costUsd": 3.9751,
       "events": 57
     },
     {
@@ -3031,7 +3031,7 @@
       "cacheWrite": 0,
       "output": 18036,
       "reasoning": 7569,
-      "costUsd": null,
+      "costUsd": 3.4697,
       "events": 71
     },
     {
@@ -3045,7 +3045,7 @@
       "cacheWrite": 0,
       "output": 10674,
       "reasoning": 3088,
-      "costUsd": null,
+      "costUsd": 4.9334,
       "events": 49
     },
     {
@@ -3059,7 +3059,7 @@
       "cacheWrite": 0,
       "output": 134592,
       "reasoning": 38435,
-      "costUsd": null,
+      "costUsd": 14.8858,
       "events": 168
     },
     {
@@ -3073,7 +3073,7 @@
       "cacheWrite": 0,
       "output": 63038,
       "reasoning": 18610,
-      "costUsd": null,
+      "costUsd": 5.5089,
       "events": 103
     },
     {
@@ -3087,7 +3087,7 @@
       "cacheWrite": 0,
       "output": 74587,
       "reasoning": 6924,
-      "costUsd": null,
+      "costUsd": 12.987,
       "events": 312
     },
     {
@@ -3101,7 +3101,7 @@
       "cacheWrite": 0,
       "output": 102292,
       "reasoning": 26979,
-      "costUsd": null,
+      "costUsd": 9.699,
       "events": 140
     },
     {
@@ -3115,7 +3115,7 @@
       "cacheWrite": 0,
       "output": 103326,
       "reasoning": 33276,
-      "costUsd": null,
+      "costUsd": 12.2,
       "events": 133
     },
     {
@@ -3129,7 +3129,7 @@
       "cacheWrite": 0,
       "output": 51483,
       "reasoning": 19355,
-      "costUsd": null,
+      "costUsd": 9.3037,
       "events": 99
     },
     {
@@ -3143,7 +3143,7 @@
       "cacheWrite": 0,
       "output": 51891,
       "reasoning": 17448,
-      "costUsd": null,
+      "costUsd": 5.743,
       "events": 76
     },
     {
@@ -3157,7 +3157,7 @@
       "cacheWrite": 0,
       "output": 164438,
       "reasoning": 59340,
-      "costUsd": null,
+      "costUsd": 26.5571,
       "events": 328
     },
     {
@@ -3171,7 +3171,7 @@
       "cacheWrite": 0,
       "output": 56524,
       "reasoning": 17966,
-      "costUsd": null,
+      "costUsd": 5.1742,
       "events": 68
     },
     {
@@ -3185,7 +3185,7 @@
       "cacheWrite": 0,
       "output": 207225,
       "reasoning": 72949,
-      "costUsd": null,
+      "costUsd": 28.0139,
       "events": 408
     },
     {
@@ -3199,7 +3199,7 @@
       "cacheWrite": 0,
       "output": 52452,
       "reasoning": 18415,
-      "costUsd": null,
+      "costUsd": 8.4055,
       "events": 96
     },
     {
@@ -3213,7 +3213,7 @@
       "cacheWrite": 0,
       "output": 103161,
       "reasoning": 25827,
-      "costUsd": null,
+      "costUsd": 13.2764,
       "events": 111
     },
     {
@@ -3227,7 +3227,7 @@
       "cacheWrite": 0,
       "output": 9426,
       "reasoning": 2182,
-      "costUsd": null,
+      "costUsd": 0.504,
       "events": 16
     },
     {
@@ -3241,7 +3241,7 @@
       "cacheWrite": 0,
       "output": 249260,
       "reasoning": 98770,
-      "costUsd": null,
+      "costUsd": 35.8375,
       "events": 827
     },
     {
@@ -3255,7 +3255,7 @@
       "cacheWrite": 0,
       "output": 351508,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 13.7097,
       "events": 285
     },
     {
@@ -3269,7 +3269,7 @@
       "cacheWrite": 0,
       "output": 50288,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 1.4156,
       "events": 50
     },
     {
@@ -3297,7 +3297,7 @@
       "cacheWrite": 0,
       "output": 183,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.0198,
       "events": 1
     },
     {
@@ -3311,7 +3311,7 @@
       "cacheWrite": 0,
       "output": 167347,
       "reasoning": 83581,
-      "costUsd": null,
+      "costUsd": 59.4547,
       "events": 679
     },
     {
@@ -3325,7 +3325,7 @@
       "cacheWrite": 0,
       "output": 299164,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 10.0268,
       "events": 114
     },
     {
@@ -3339,7 +3339,7 @@
       "cacheWrite": 0,
       "output": 123249,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 1.4664,
       "events": 55
     },
     {
@@ -3353,7 +3353,7 @@
       "cacheWrite": 0,
       "output": 11988,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 4.7952,
       "events": 24
     },
     {
@@ -3367,7 +3367,7 @@
       "cacheWrite": 0,
       "output": 42874,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 1.4033,
       "events": 53
     },
     {
@@ -3395,7 +3395,7 @@
       "cacheWrite": 0,
       "output": 159605,
       "reasoning": 44816,
-      "costUsd": null,
+      "costUsd": 39.9084,
       "events": 657
     },
     {
@@ -3409,7 +3409,7 @@
       "cacheWrite": 0,
       "output": 185566,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 1.6677,
       "events": 234
     },
     {
@@ -3423,7 +3423,7 @@
       "cacheWrite": 0,
       "output": 144933,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 5.0644,
       "events": 183
     },
     {
@@ -3437,7 +3437,7 @@
       "cacheWrite": 0,
       "output": 270834,
       "reasoning": 130399,
-      "costUsd": null,
+      "costUsd": 59.2824,
       "events": 287
     },
     {
@@ -3451,7 +3451,7 @@
       "cacheWrite": 0,
       "output": 189096,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 6.205,
       "events": 254
     },
     {
@@ -3465,7 +3465,7 @@
       "cacheWrite": 0,
       "output": 41729,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.2643,
       "events": 31
     },
     {
@@ -3479,7 +3479,7 @@
       "cacheWrite": 0,
       "output": 129236,
       "reasoning": 41843,
-      "costUsd": null,
+      "costUsd": 25.2583,
       "events": 552
     },
     {
@@ -3493,7 +3493,7 @@
       "cacheWrite": 0,
       "output": 120240,
       "reasoning": 27735,
-      "costUsd": null,
+      "costUsd": 31.0324,
       "events": 419
     },
     {
@@ -3507,7 +3507,7 @@
       "cacheWrite": 0,
       "output": 68295,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 2.1566,
       "events": 119
     },
     {
@@ -3521,7 +3521,7 @@
       "cacheWrite": 0,
       "output": 44192,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.2129,
       "events": 199
     },
     {
@@ -3535,7 +3535,7 @@
       "cacheWrite": 0,
       "output": 59016,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.3645,
       "events": 62
     },
     {
@@ -3549,7 +3549,7 @@
       "cacheWrite": 0,
       "output": 147573,
       "reasoning": 33357,
-      "costUsd": null,
+      "costUsd": 30.8892,
       "events": 464
     },
     {
@@ -3563,7 +3563,7 @@
       "cacheWrite": 0,
       "output": 1877,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.3883,
       "events": 4
     },
     {
@@ -3577,7 +3577,7 @@
       "cacheWrite": 0,
       "output": 396,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.0049,
       "events": 4
     },
     {
@@ -3591,7 +3591,7 @@
       "cacheWrite": 0,
       "output": 81382,
       "reasoning": 21364,
-      "costUsd": null,
+      "costUsd": 23.2263,
       "events": 393
     },
     {
@@ -3605,7 +3605,7 @@
       "cacheWrite": 0,
       "output": 177757,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 5.5613,
       "events": 76
     },
     {
@@ -3619,7 +3619,7 @@
       "cacheWrite": 0,
       "output": 144757,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 3.0098,
       "events": 155
     },
     {
@@ -3633,7 +3633,7 @@
       "cacheWrite": 0,
       "output": 322,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.0021,
       "events": 1
     },
     {
@@ -3647,7 +3647,7 @@
       "cacheWrite": 0,
       "output": 116683,
       "reasoning": 6886,
-      "costUsd": null,
+      "costUsd": 23.7165,
       "events": 587
     },
     {
@@ -3661,7 +3661,7 @@
       "cacheWrite": 0,
       "output": 654753,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 8.9064,
       "events": 475
     },
     {
@@ -3675,7 +3675,7 @@
       "cacheWrite": 0,
       "output": 63958,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.1811,
       "events": 110
     },
     {
@@ -3689,7 +3689,7 @@
       "cacheWrite": 0,
       "output": 14336,
       "reasoning": 2302,
-      "costUsd": null,
+      "costUsd": 0.9805,
       "events": 40
     },
     {
@@ -3703,7 +3703,7 @@
       "cacheWrite": 0,
       "output": 289845,
       "reasoning": 17006,
-      "costUsd": null,
+      "costUsd": 30.1602,
       "events": 618
     },
     {
@@ -3717,7 +3717,7 @@
       "cacheWrite": 0,
       "output": 188175,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 5.7184,
       "events": 110
     },
     {
@@ -3731,7 +3731,7 @@
       "cacheWrite": 0,
       "output": 448248,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 14.1105,
       "events": 156
     },
     {
@@ -3759,7 +3759,7 @@
       "cacheWrite": 0,
       "output": 28971,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.6044,
       "events": 65
     },
     {
@@ -3773,7 +3773,7 @@
       "cacheWrite": 0,
       "output": 41775,
       "reasoning": 2770,
-      "costUsd": null,
+      "costUsd": 6.2237,
       "events": 164
     },
     {
@@ -3787,7 +3787,7 @@
       "cacheWrite": 0,
       "output": 23820,
       "reasoning": 752,
-      "costUsd": null,
+      "costUsd": 7.098,
       "events": 152
     },
     {
@@ -3801,7 +3801,7 @@
       "cacheWrite": 0,
       "output": 93985,
       "reasoning": 0,
-      "costUsd": 1.3918,
+      "costUsd": 0.6094,
       "events": 132
     },
     {
@@ -3815,7 +3815,7 @@
       "cacheWrite": 0,
       "output": 153105,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 3.5789,
       "events": 49
     },
     {
@@ -3829,7 +3829,7 @@
       "cacheWrite": 0,
       "output": 382875,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 11.0179,
       "events": 159
     },
     {
@@ -3843,50 +3843,50 @@
       "cacheWrite": 0,
       "output": 388,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.1157,
       "events": 3
-    },
-    {
-      "date": "2026-12-18",
-      "agent": "codex",
-      "model": "gpt-6.3-astra",
-      "provider": "openai",
-      "total": 28287745,
-      "input": 311232,
-      "cacheRead": 27931224,
-      "cacheWrite": 0,
-      "output": 45289,
-      "reasoning": 1001,
-      "costUsd": null,
-      "events": 299
-    },
-    {
-      "date": "2026-12-18",
-      "agent": "antigravity",
-      "model": "gemini-4-neon-high",
-      "provider": "google",
-      "total": 24857013,
-      "input": 822512,
-      "cacheRead": 23777918,
-      "cacheWrite": 0,
-      "output": 256583,
-      "reasoning": 0,
-      "costUsd": null,
-      "events": 122
     },
     {
       "date": "2026-12-18",
       "agent": "codex",
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "total": 24139129,
-      "input": 271418,
-      "cacheRead": 23841456,
+      "total": 48493729,
+      "input": 321860,
+      "cacheRead": 48125884,
       "cacheWrite": 0,
-      "output": 26255,
-      "reasoning": 4501,
-      "costUsd": null,
-      "events": 101
+      "output": 45985,
+      "reasoning": 11023,
+      "costUsd": 13.5259,
+      "events": 181
+    },
+    {
+      "date": "2026-12-18",
+      "agent": "antigravity",
+      "model": "gemini-4-neon-high",
+      "provider": "google",
+      "total": 31730555,
+      "input": 886947,
+      "cacheRead": 30542096,
+      "cacheWrite": 0,
+      "output": 301512,
+      "reasoning": 0,
+      "costUsd": 11.5005,
+      "events": 140
+    },
+    {
+      "date": "2026-12-18",
+      "agent": "codex",
+      "model": "gpt-6.3-astra",
+      "provider": "openai",
+      "total": 28566299,
+      "input": 334728,
+      "cacheRead": 28182264,
+      "cacheWrite": 0,
+      "output": 49307,
+      "reasoning": 1024,
+      "costUsd": 8.622,
+      "events": 308
     },
     {
       "date": "2026-12-18",
@@ -3899,7 +3899,7 @@
       "cacheWrite": 0,
       "output": 51292,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 1.2731,
       "events": 28
     },
     {
@@ -3913,7 +3913,7 @@
       "cacheWrite": 0,
       "output": 10491,
       "reasoning": 0,
-      "costUsd": null,
+      "costUsd": 0.2571,
       "events": 13
     }
   ]

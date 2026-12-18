@@ -45,13 +45,42 @@ describe('Local HTTP management server & CLI', () => {
       assert.equal(health.ok, true);
       assert.equal(health.mode, 'live');
 
-      // Ingest event (single & validation)
+      // Ingest event (single & validation, including whitespace-only agent rejection)
       const badEv = await fetch(`${base}/api/events`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ model: 'gpt-5' }), // missing agent & tokens
       });
       assert.equal(badEv.status, 400);
+
+      const wsEv = await fetch(`${base}/api/events`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ agent: '   ', model: 'gpt-5', input_tokens: 100 }),
+      });
+      assert.equal(wsEv.status, 400);
+
+      // Export outside project root must be rejected with 400
+      const badExport = await fetch(`${base}/api/export`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ outPath: path.join(os.tmpdir(), 'outside-escape.json') }),
+      });
+      assert.equal(badExport.status, 400);
+
+      // Pricing GET/PUT endpoints
+      const pGet = await (await fetch(`${base}/api/pricing`)).json();
+      assert.ok(pGet.models && typeof pGet.models === 'object');
+      const pPut = await (
+        await fetch(`${base}/api/pricing`, {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            models: { 'my-priced-model': { input: 1, cacheRead: 0.2, cacheWrite: 1, output: 4 } },
+          }),
+        })
+      ).json();
+      assert.equal(pPut.ok, true);
 
       const okEv = await (
         await fetch(`${base}/api/events`, {

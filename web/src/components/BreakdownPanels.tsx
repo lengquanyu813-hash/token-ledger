@@ -1,6 +1,6 @@
 import React from 'react';
-import type { ModelSummary } from '../types.ts';
-import { formatTokens, formatUsd, type AgentWithModels } from '../utils/aggregate.ts';
+import type { CurrencyCode, ModelSummary } from '../types.ts';
+import { formatCurrency, formatTokens, type AgentWithModels } from '../utils/aggregate.ts';
 
 interface Props {
   agents: AgentWithModels[];
@@ -9,6 +9,7 @@ interface Props {
   selectedAgent: string;
   selectedModel: string;
   showCost: boolean;
+  currency: CurrencyCode;
   onSelectAgent: (id: string) => void;
   onSelectModel: (model: string) => void;
 }
@@ -20,6 +21,7 @@ export const BreakdownPanels: React.FC<Props> = ({
   selectedAgent,
   selectedModel,
   showCost,
+  currency,
   onSelectAgent,
   onSelectModel,
 }) => {
@@ -144,7 +146,7 @@ export const BreakdownPanels: React.FC<Props> = ({
                     <span className="rank-val mono">
                       {formatTokens(m.totalTokens)}
                       {showCost ? (
-                        <em className="rank-pct">{formatUsd(m.estimatedCostUsd)}</em>
+                        <em className="rank-pct">{formatCurrency(m.estimatedCostUsd, currency)}</em>
                       ) : (
                         <em className="rank-pct">{pct.toFixed(1)}%</em>
                       )}

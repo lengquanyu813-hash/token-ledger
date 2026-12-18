@@ -66,12 +66,63 @@ export function loadConfig(overrides = {}) {
   return merged;
 }
 
-export function loadPricing(pricingPath) {
+export function getCustomPricingPath(dbPath) {
+  const baseDir = dbPath ? path.dirname(dbPath) : path.join(PROJECT_ROOT, 'data');
+  return path.join(baseDir, 'pricing.custom.json');
+}
+
+export function loadPricing(pricingPath, customPath) {
   const target = pricingPath || path.join(PROJECT_ROOT, 'config', 'pricing.json');
-  if (!fs.existsSync(target)) {
-    return { currency: 'USD', unit: 'per_1m_tokens', models: {} };
+  const base = fs.existsSync(target)
+    ? JSON.parse(fs.readFileSync(target, 'utf8'))
+    : { currency: 'USD', unit: 'per_1m_tokens', models: {} };
+
+  const customTarget = customPath || getCustomPricingPath();
+  if (fs.existsSync(customTarget)) {
+    try {
+      const custom = JSON.parse(fs.readFileSync(customTarget, 'utf8'));
+      if (custom && typeof custom.models === 'object') {
+        base.models = { ...base.models, ...custom.models };
+      }
+    } catch {
+      // Ignore malformed custom pricing override
+    }
   }
-  return JSON.parse(fs.readFileSync(target, 'utf8'));
+  return base;
+}
+
+export function saveCustomPricing(modelsPatch, customPath) {
+  const target = customPath || getCustomPricingPath();
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  let existing = { currency: 'USD', unit: 'per_1m_tokens', models: {} };
+  if (fs.existsSync(target)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(target, 'utf8'));
+      if (parsed && typeof parsed.models === 'object') existing = parsed;
+    } catch {}
+  }
+
+  const nextModels = { ...existing.models };
+  for (const [k, v] of Object.entries(modelsPatch || {})) {
+    const key = String(k || '').trim().toLowerCase();
+    if (!key) continue;
+    if (v === null) {
+      delete nextModels[key];
+    } else if (v && typeof v === 'object') {
+      nextModels[key] = {
+        input: Math.max(0, Number(v.input) || 0),
+        cacheRead: Math.max(0, Number(v.cacheRead ?? v.input) || 0),
+        cacheWrite: Math.max(0, Number(v.cacheWrite ?? v.input) || 0),
+        output: Math.max(0, Number(v.output) || 0),
+      };
+    }
+  }
+
+  const out = { currency: 'USD', unit: 'per_1m_tokens', models: nextModels };
+  const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(out, null, 2), 'utf8');
+  fs.renameSync(tmp, target);
+  return out;
 }
 
 export function estimateCostUsd(model, tokens, pricing) {

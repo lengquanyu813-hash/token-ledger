@@ -8,9 +8,11 @@ $ProjectRoot = Split-Path -Parent $PSScriptRoot
 $DataDir = Join-Path $ProjectRoot "data"
 $ProfileDir = Join-Path $DataDir "desktop-profile"
 $LogFile = Join-Path $DataDir "desktop.log"
+$PidFile = Join-Path $DataDir "desktop-server.pid"
 New-Item -ItemType Directory -Force -Path $DataDir, $ProfileDir | Out-Null
 
 $Url = "http://127.0.0.1:$Port"
+$AppUrl = "$Url/?autosync=1"
 $HealthUrl = "$Url/api/health"
 
 function Test-ServerReady {
@@ -52,6 +54,7 @@ if (-not (Test-ServerReady)) {
 
   $ServerProc = [System.Diagnostics.Process]::Start($psi)
   $WeStartedServer = $true
+  Set-Content -LiteralPath $PidFile -Encoding UTF8 -Value $ServerProc.Id
 
   $ready = $false
   for ($i = 0; $i -lt 50; $i++) {
@@ -77,7 +80,7 @@ if (-not $BrowserExe) {
 }
 
 $BrowserArgs = @(
-  "--app=$Url",
+  "--app=$AppUrl",
   "--user-data-dir=`"$ProfileDir`"",
   "--window-size=1320,860",
   "--no-first-run",
@@ -99,9 +102,11 @@ try {
   # Only stop the backend if we started it AND the browser actually ran a session (not handed off immediately to an existing window)
   if ($WeStartedServer -and $ServerProc -and (-not $ServerProc.HasExited) -and $elapsedSec -ge 2) {
     Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
   }
 } catch {
   if ($WeStartedServer -and $ServerProc -and (-not $ServerProc.HasExited)) {
     Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue
   }
 }
