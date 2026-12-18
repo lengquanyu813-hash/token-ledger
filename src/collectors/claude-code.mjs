@@ -1,0 +1,168 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { estimateCostUsd } from '../core/config.mjs';
+import { normalizeTokens, sha256Short, toLocalDate } from '../core/normalize.mjs';
+
+function inferProvider(model) {
+  const m = String(model || '').toLowerCase();
+  if (m.includes('claude')) return 'anthropic';
+  if (m.includes('deepseek')) return 'deepseek';
+  if (m.includes('gemini')) return 'google';
+  if (m.includes('gpt') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')) return 'openai';
+  if (m.includes('qwen')) return 'alibaba';
+  if (m.includes('kimi') || m.includes('moonshot')) return 'moonshot';
+  return 'anthropic';
+}
+
+function walkJsonlFiles(rootDir) {
+  const out = [];
+  if (!rootDir || !fs.existsSync(rootDir)) return out;
+  const stack = [rootDir];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    let entries;
+    try {
+      entries = fs.readdirSync(cur, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const ent of entries) {
+      const full = path.join(cur, ent.name);
+      if (ent.isDirectory()) stack.push(full);
+      else if (ent.isFile() && ent.name.endsWith('.jsonl')) out.push(full);
+    }
+  }
+  return out;
+}
+
+export const claudeCodeCollector = {
+  id: 'claude-code',
+  displayName: 'Claude Code',
+
+  async collect({ db, config, pricing, force = false }) {
+    const cfg = config.collectors?.['claude-code'];
+    const projectsDir = cfg?.projectsDir;
+    const timezone = config.timezone || 'Asia/Shanghai';
+    const displayName = config.agents?.['claude-code']?.displayName || 'Claude Code';
+
+    if (!projectsDir || !fs.existsSync(projectsDir)) {
+      return {
+        collector: this.id,
+        status: 'ok',
+        filesScanned: 0,
+        filesSkipped: 0,
+        eventsUpserted: 0,
+        tokensAdded: 0,
+        diagnostics: ['Claude Code projects directory not found'],
+      };
+    }
+
+    const files = walkJsonlFiles(projectsDir);
+    let filesScanned = 0;
+    let filesSkipped = 0;
+    let eventsUpserted = 0;
+    let tokensAdded = 0;
+    let malformedLines = 0;
+
+    for (const filePath of files) {
+      let stat;
+      try {
+        stat = fs.statSync(filePath);
+      } catch {
+        continue;
+      }
+
+      const cp = db.getFileCheckpoint(this.id, filePath);
+      if (!force && cp && cp.file_size === stat.size && cp.mtime_ms === Math.floor(stat.mtimeMs)) {
+        filesSkipped++;
+        continue;
+      }
+
+      filesScanned++;
+      let content;
+      try {
+        content = fs.readFileSync(filePath, 'utf8');
+      } catch {
+        continue;
+      }
+
+      const byKey = new Map();
+      const lines = content.split(/\r?\n/);
+      const fileHash = sha256Short(filePath);
+
+      for (let idx = 0; idx < lines.length; idx++) {
+        const line = lines[idx].trim();
+        if (!line) continue;
+        let obj;
+        try {
+          obj = JSON.parse(line);
+        } catch {
+          malformedLines++;
+          continue;
+        }
+
+        const usage = obj?.message?.usage || obj?.usage;
+        if (!usage || typeof usage !== 'object') continue;
+
+        const norm = normalizeTokens({
+          input: usage.input_tokens,
+          cacheRead: usage.cache_read_input_tokens,
+          cacheWrite: usage.cache_creation_input_tokens,
+          output: usage.output_tokens,
+          reasoning: 0,
+          mode: 'disjoint',
+        });
+        if (norm.total_tokens <= 0) continue;
+
+        const msgId = obj?.message?.id || obj?.requestId || `${fileHash}:${idx}`;
+        const eventKey = `claude:${msgId}`;
+        const model = obj?.message?.model || obj?.model || 'unknown';
+        const occurredAt = obj?.timestamp || new Date(stat.mtimeMs).toISOString();
+        const sessionId = obj?.sessionId || path.basename(filePath, '.jsonl');
+
+        const candidate = {
+          event_key: eventKey,
+          occurred_at: occurredAt,
+          local_date: toLocalDate(occurredAt, timezone),
+          agent: this.id,
+          agent_display_name: displayName,
+          source: 'local-log',
+          provider: inferProvider(model),
+          model,
+          session_hash: sha256Short(`claude:${sessionId}`),
+          ...norm,
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing),
+        };
+
+        const prev = byKey.get(eventKey);
+        if (!prev || candidate.output_tokens >= prev.output_tokens || candidate.total_tokens > prev.total_tokens) {
+          byKey.set(eventKey, candidate);
+        }
+      }
+
+      const events = [...byKey.values()];
+      if (events.length > 0) {
+        const res = db.upsertEvents(events);
+        eventsUpserted += res.inserted + res.updated;
+        tokensAdded += res.tokensAdded;
+      }
+
+      db.setFileCheckpoint(this.id, filePath, stat.size, Math.floor(stat.mtimeMs));
+    }
+
+    const diagnostics = [];
+    if (malformedLines > 0) {
+      diagnostics.push(`Skipped ${malformedLines} malformed/partial JSONL line(s)`);
+    }
+
+    return {
+      collector: this.id,
+      status: 'ok',
+      filesScanned,
+      filesSkipped,
+      eventsUpserted,
+      tokensAdded,
+      diagnostics,
+    };
+  },
+};

@@ -1,0 +1,35 @@
+{
+  "name": "token-ledger",
+  "version": "1.0.0",
+  "description": "Local-first long-term AI Agent token ledger with SQLite persistence, local collectors, API proxy, and dual-mode interactive Web UI",
+  "type": "module",
+  "bin": {
+    "token-ledger": "./bin/token-ledger.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "sync": "node bin/token-ledger.mjs sync",
+    "serve": "node bin/token-ledger.mjs serve",
+    "proxy": "node bin/token-ledger.mjs proxy",
+    "export": "node bin/token-ledger.mjs export",
+    "import": "node bin/token-ledger.mjs import",
+    "rollback": "node bin/token-ledger.mjs rollback",
+    "backup": "node bin/token-ledger.mjs backup",
+    "status": "node bin/token-ledger.mjs status",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build:static": "node scripts/build-static.mjs"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}

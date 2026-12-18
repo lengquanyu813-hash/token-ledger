@@ -1,0 +1,94 @@
+{
+  "timezone": "Asia/Shanghai",
+  "dbPath": "data/token-ledger.db",
+  "exportPath": "public-export/stats.json",
+  "server": {
+    "host": "127.0.0.1",
+    "port": 4789
+  },
+  "proxy": {
+    "host": "127.0.0.1",
+    "port": 4790,
+    "upstreams": {
+      "openai": {
+        "baseUrl": "https://api.openai.com",
+        "protocol": "openai",
+        "injectStreamUsage": true
+      },
+      "anthropic": {
+        "baseUrl": "https://api.anthropic.com",
+        "protocol": "anthropic",
+        "injectStreamUsage": false
+      },
+      "gemini": {
+        "baseUrl": "https://generativelanguage.googleapis.com",
+        "protocol": "gemini",
+        "injectStreamUsage": false
+      },
+      "deepseek": {
+        "baseUrl": "https://api.deepseek.com",
+        "protocol": "openai",
+        "injectStreamUsage": true
+      },
+      "openrouter": {
+        "baseUrl": "https://openrouter.ai/api",
+        "protocol": "openai",
+        "injectStreamUsage": true
+      }
+    }
+  },
+  "collectors": {
+    "claude-code": {
+      "enabled": true,
+      "projectsDir": "%USERPROFILE%\\.claude\\projects"
+    },
+    "codex": {
+      "enabled": true,
+      "codexDir": "%USERPROFILE%\\.codex"
+    },
+    "antigravity": {
+      "enabled": true,
+      "brainDir": "%USERPROFILE%\\.gemini\\antigravity\\brain"
+    },
+    "cursor": {
+      "enabled": true,
+      "stateDbPath": "%APPDATA%\\Cursor\\User\\globalStorage\\state.vscdb"
+    },
+    "deepseek-harness": {
+      "enabled": true,
+      "dshDir": "%USERPROFILE%\\.dsh"
+    }
+  },
+  "agents": {
+    "claude-code": {
+      "displayName": "Claude Code",
+      "category": "local-agent",
+      "color": "#D97706",
+      "includeInExport": true
+    },
+    "codex": {
+      "displayName": "OpenAI Codex",
+      "category": "local-agent",
+      "color": "#10B981",
+      "includeInExport": true
+    },
+    "antigravity": {
+      "displayName": "Antigravity",
+      "category": "local-agent",
+      "color": "#3B82F6",
+      "includeInExport": true
+    },
+    "cursor": {
+      "displayName": "Cursor",
+      "category": "local-agent",
+      "color": "#8B5CF6",
+      "includeInExport": true
+    },
+    "deepseek-harness": {
+      "displayName": "DeepSeek Harness",
+      "category": "local-agent",
+      "color": "#06B6D4",
+      "includeInExport": true
+    }
+  }
+}

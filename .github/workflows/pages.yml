@@ -1,0 +1,65 @@
+name: Deploy Token Ledger to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run test suite & typecheck
+        run: |
+          npm test
+          npx tsc -p web/tsconfig.json --noEmit
+
+      - name: Build static website bundle
+        env:
+          VITE_STATIC_MODE: "true"
+        run: npm run build:web
+
+      - name: Stage sanitized stats.json
+        run: |
+          if [ -f public-data/stats.json ]; then
+            cp public-data/stats.json dist-static/stats.json
+          else
+            echo '{"schemaVersion":1,"generatedAt":"","timezone":"Asia/Shanghai","summary":{"totalTokens":0,"inputTokens":0,"cacheReadTokens":0,"cacheWriteTokens":0,"outputTokens":0,"reasoningTokens":0,"estimatedCostUsd":null,"totalEvents":0,"activeDays":0,"firstDate":null,"lastDate":null},"agents":[],"models":[],"daily":[],"dailyByAgentModel":[]}' > dist-static/stats.json
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist-static
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
