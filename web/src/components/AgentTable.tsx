@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { CurrencyCode } from '../types.ts';
 import { formatCurrency, formatExact, formatTokens, type AgentWithModels } from '../utils/aggregate.ts';
+import { BrandLogo } from './BrandLogo.tsx';
 
 interface Props {
   agents: AgentWithModels[];
@@ -9,7 +10,7 @@ interface Props {
 }
 
 const SOURCE_LABELS: Record<string, string> = {
-  'local-log': '本机日志',
+  'local-log': '本地日志',
   'api-proxy': 'API 代理',
   'api-ingest': 'API 上报',
   import: '批量导入',
@@ -23,12 +24,9 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
   const sorted = [...agents].sort((a, b) => b[sortBy] - a[sortBy]);
 
   return (
-    <section className="card">
+    <section className="glass-card">
       <div className="card-header">
-        <div>
-          <h2>各 Agent 详细账单</h2>
-          <span className="card-sub">点击行展开查看该 Agent 下各模型的精确 Token 拆分</span>
-        </div>
+        <h2>明细账单</h2>
       </div>
 
       {sorted.length === 0 ? (
@@ -39,23 +37,23 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
             <thead>
               <tr>
                 <th>Agent</th>
-                <th>数据来源</th>
+                <th>来源</th>
                 <th className="num clickable" onClick={() => setSortBy('totalTokens')}>
-                  总 Token {sortBy === 'totalTokens' ? '↓' : ''}
+                  总量 {sortBy === 'totalTokens' ? '↓' : ''}
                 </th>
                 <th className="num clickable" onClick={() => setSortBy('inputTokens')}>
-                  新增输入 {sortBy === 'inputTokens' ? '↓' : ''}
+                  输入 {sortBy === 'inputTokens' ? '↓' : ''}
                 </th>
                 <th className="num clickable" onClick={() => setSortBy('cacheReadTokens')}>
-                  缓存读取 {sortBy === 'cacheReadTokens' ? '↓' : ''}
+                  缓存 {sortBy === 'cacheReadTokens' ? '↓' : ''}
                 </th>
                 <th className="num clickable" onClick={() => setSortBy('outputTokens')}>
                   输出 {sortBy === 'outputTokens' ? '↓' : ''}
                 </th>
                 <th className="num clickable" onClick={() => setSortBy('events')}>
-                  记录数 {sortBy === 'events' ? '↓' : ''}
+                  次数 {sortBy === 'events' ? '↓' : ''}
                 </th>
-                {showCost && <th className="num">估算费用</th>}
+                {showCost && <th className="num">费用</th>}
               </tr>
             </thead>
             <tbody>
@@ -70,17 +68,14 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                       <td>
                         <div className="agent-cell">
                           <span className="chevron">{isOpen ? '▾' : '▸'}</span>
-                          <i className="dot" style={{ background: a.color || '#3B82F6' }} />
-                          <div>
-                            <strong>{a.name}</strong>
-                            <div className="cell-sub">{a.firstDate} ~ {a.lastDate}</div>
-                          </div>
+                          <BrandLogo agentId={a.id} size={22} />
+                          <strong>{a.name}</strong>
                         </div>
                       </td>
                       <td>
                         <div className="tag-list">
                           {a.sources.map((s) => (
-                            <span key={s} className={`source-tag src-${s}`}>
+                            <span key={s} className="source-tag">
                               {SOURCE_LABELS[s] || s}
                             </span>
                           ))}
@@ -88,7 +83,6 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                       </td>
                       <td className="num mono strong" title={formatExact(a.totalTokens)}>
                         {formatTokens(a.totalTokens)}
-                        <div className="cell-sub">{a.sharePct.toFixed(1)}%</div>
                       </td>
                       <td className="num mono">{formatTokens(a.inputTokens)}</td>
                       <td className="num mono accent-cache">{formatTokens(a.cacheReadTokens)}</td>
@@ -101,8 +95,10 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                       a.models.map((m) => (
                         <tr key={`${a.id}-${m.model}`} className="model-subrow">
                           <td colSpan={2} className="subrow-indent">
-                            <span className="provider-pill">{m.provider}</span>
-                            <span className="mono">{m.model}</span>
+                            <div className="agent-cell">
+                              <BrandLogo model={m.model} provider={m.provider} size={18} />
+                              <span className="mono">{m.model}</span>
+                            </div>
                           </td>
                           <td className="num mono" title={formatExact(m.totalTokens)}>
                             {formatTokens(m.totalTokens)}

@@ -195,7 +195,7 @@ export const deepseekHarnessCollector = {
             model: currentModel,
             session_hash: sha256Short(`dsh:${sessionId}`),
             ...norm,
-            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing),
+            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt),
           });
         }
       }

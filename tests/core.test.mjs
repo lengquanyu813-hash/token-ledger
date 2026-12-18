@@ -112,6 +112,37 @@ describe('config & pricing', () => {
       pricing
     );
     assert.equal(unknown, null);
+
+    // Official GPT-6.2-sol short vs long context (>272K total input -> 2x input, 1.5x output)
+    const solShort = estimateCostUsd(
+      'gpt-6.2-sol',
+      { input_tokens: 100_000, cache_read_tokens: 100_000, cache_write_tokens: 0, output_tokens: 100_000, reasoning_tokens: 0, total_tokens: 300_000 },
+      pricing
+    );
+    assert.equal(solShort, 1.21); // 0.1*2 + 0.1*0.1 + 0.1*10 = 1.21
+
+    const solLong = estimateCostUsd(
+      'gpt-6.2-sol',
+      { input_tokens: 100_000, cache_read_tokens: 200_000, cache_write_tokens: 0, output_tokens: 100_000, reasoning_tokens: 0, total_tokens: 400_000 },
+      pricing
+    );
+    assert.equal(solLong, 1.94); // >272K: 0.1*4 + 0.2*0.2 + 0.1*15 = 1.94
+
+    // Official DeepSeek-V4-pro peak (Wed 02:00 UTC) vs off-peak (Sat 02:00 UTC -> 50% discount)
+    const dsPeak = estimateCostUsd(
+      'deepseek-v4-pro',
+      { input_tokens: 1_000_000, cache_read_tokens: 1_000_000, cache_write_tokens: 0, output_tokens: 1_000_000, reasoning_tokens: 0, total_tokens: 3_000_000 },
+      pricing,
+      '2026-12-16T02:00:00Z'
+    );
+    const dsOffPeak = estimateCostUsd(
+      'deepseek-v4-pro',
+      { input_tokens: 1_000_000, cache_read_tokens: 1_000_000, cache_write_tokens: 0, output_tokens: 1_000_000, reasoning_tokens: 0, total_tokens: 3_000_000 },
+      pricing,
+      '2026-12-19T02:00:00Z'
+    );
+    assert.equal(dsPeak, 5.324); // 1.32 + 0.044 + 3.96
+    assert.equal(dsOffPeak, 2.662); // 50% off-peak
   });
 });
 

@@ -16,17 +16,17 @@ interface Props {
 }
 
 const GRANULARITIES: Array<{ key: Granularity; label: string }> = [
-  { key: 'day', label: '按日' },
-  { key: 'week', label: '按周' },
-  { key: 'month', label: '按月' },
-  { key: 'year', label: '按年' },
+  { key: 'day', label: '日' },
+  { key: 'week', label: '周' },
+  { key: 'month', label: '月' },
+  { key: 'year', label: '年' },
 ];
 
 const TOKEN_TYPE_SERIES = [
-  { key: 'input', label: '新增输入', color: '#58a6ff' },
-  { key: 'cacheRead', label: '缓存读取', color: '#39d353' },
-  { key: 'cacheWrite', label: '缓存写入', color: '#d29922' },
-  { key: 'output', label: '输出', color: '#a371f7' },
+  { key: 'input', label: '输入', color: '#60a5fa' },
+  { key: 'cacheRead', label: '缓存', color: '#34d399' },
+  { key: 'cacheWrite', label: '写入', color: '#f59e0b' },
+  { key: 'output', label: '输出', color: '#a78bfa' },
 ] as const;
 
 type ChartView = 'agent' | 'type' | 'cumulative';
@@ -41,11 +41,11 @@ export const TrendChart: React.FC<Props> = ({
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   const width = 980;
-  const height = 276;
-  const padL = 78;
-  const padR = 16;
+  const height = 264;
+  const padL = 74;
+  const padR = 14;
   const padT = 18;
-  const padB = 34;
+  const padB = 30;
   const chartW = width - padL - padR;
   const chartH = height - padT - padB;
 
@@ -62,14 +62,12 @@ export const TrendChart: React.FC<Props> = ({
 
   const hovered = hoveredIdx !== null ? series[hoveredIdx] : null;
   const barStep = series.length > 0 ? chartW / series.length : chartW;
-  const barW = Math.max(1.5, Math.min(30, barStep * 0.72));
+  const barW = Math.max(2, Math.min(28, barStep * 0.68));
 
-  // Precompute cumulative curve points
-  const cumPoints = series.map((b, idx) => {
-    const cx = padL + idx * barStep + barStep / 2;
-    const cy = padT + chartH * (1 - b.cumulative / maxVal);
-    return { x: cx, y: cy, b };
-  });
+  const cumPoints = series.map((b, idx) => ({
+    x: padL + idx * barStep + barStep / 2,
+    y: padT + chartH * (1 - b.cumulative / maxVal),
+  }));
   const linePath = cumPoints
     .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
     .join(' ');
@@ -79,45 +77,26 @@ export const TrendChart: React.FC<Props> = ({
       : '';
 
   return (
-    <section className="card chart-card">
+    <section className="glass-card chart-card">
       <div className="card-header">
-        <div>
-          <h2>{isCum ? '累计 Token 成长曲线' : '长期消耗趋势'}</h2>
-          <span className="card-sub">
-            共 {series.length} 个周期 · 鼠标移至图表上方查看精确明细
-            {granularity === 'day' && series.length > 120 && (
-              <>
-                {' · '}
-                <button
-                  type="button"
-                  className="inline-link-btn"
-                  onClick={() => onGranularityChange('week')}
-                >
-                  周期较长，切到「按周」更清晰
-                </button>
-              </>
-            )}
-          </span>
+        <div className="card-title-group">
+          <h2>{isCum ? '累计成长' : '消耗趋势'}</h2>
+          {hovered && (
+            <span className="hover-pill mono">
+              {hovered.bucket} · {isCum ? `累计 ${formatTokens(hovered.cumulative)} (+${formatTokens(hovered.total)})` : formatTokens(hovered.total)}
+            </span>
+          )}
         </div>
         <div className="chart-controls">
           <div className="pill-group">
-            <button
-              className={`pill pill-sm ${view === 'agent' ? 'active' : ''}`}
-              onClick={() => setView('agent')}
-            >
-              按 Agent 堆叠
+            <button className={`pill pill-sm ${view === 'agent' ? 'active' : ''}`} onClick={() => setView('agent')}>
+              Agent
             </button>
-            <button
-              className={`pill pill-sm ${view === 'type' ? 'active' : ''}`}
-              onClick={() => setView('type')}
-            >
-              按 Token 类型
+            <button className={`pill pill-sm ${view === 'type' ? 'active' : ''}`} onClick={() => setView('type')}>
+              类型
             </button>
-            <button
-              className={`pill pill-sm ${view === 'cumulative' ? 'active' : ''}`}
-              onClick={() => setView('cumulative')}
-            >
-              累计成长曲线
+            <button className={`pill pill-sm ${view === 'cumulative' ? 'active' : ''}`} onClick={() => setView('cumulative')}>
+              累计
             </button>
           </div>
           <div className="pill-group">
@@ -135,7 +114,7 @@ export const TrendChart: React.FC<Props> = ({
       </div>
 
       {series.length === 0 ? (
-        <div className="empty-state">当前筛选条件下暂无趋势数据</div>
+        <div className="empty-state">暂无数据</div>
       ) : (
         <div className="trend-wrap">
           <svg
@@ -145,20 +124,14 @@ export const TrendChart: React.FC<Props> = ({
           >
             <defs>
               <linearGradient id="cumAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2f81f7" stopOpacity="0.34" />
-                <stop offset="100%" stopColor="#2f81f7" stopOpacity="0.02" />
+                <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.38" />
+                <stop offset="100%" stopColor="#60a5fa" stopOpacity="0.01" />
               </linearGradient>
             </defs>
 
             {yTicks.map((t, i) => (
               <g key={i}>
-                <line
-                  x1={padL}
-                  x2={width - padR}
-                  y1={t.y}
-                  y2={t.y}
-                  className="grid-line"
-                />
+                <line x1={padL} x2={width - padR} y1={t.y} y2={t.y} className="grid-line" />
                 <text x={padL - 10} y={t.y + 4} textAnchor="end" className="axis-label">
                   {formatTokens(t.val)}
                 </text>
@@ -168,7 +141,7 @@ export const TrendChart: React.FC<Props> = ({
             {isCum && areaPath && (
               <>
                 <path d={areaPath} fill="url(#cumAreaGrad)" />
-                <path d={linePath} fill="none" stroke="#2f81f7" strokeWidth="2.4" strokeLinejoin="round" />
+                <path d={linePath} fill="none" stroke="#60a5fa" strokeWidth="2.5" strokeLinejoin="round" />
               </>
             )}
 
@@ -194,20 +167,12 @@ export const TrendChart: React.FC<Props> = ({
                     />
                     {hoveredIdx === idx && (
                       <>
-                        <line
-                          x1={pt.x}
-                          x2={pt.x}
-                          y1={padT}
-                          y2={padT + chartH}
-                          stroke="#2f81f7"
-                          strokeDasharray="3 3"
-                          opacity="0.7"
-                        />
-                        <circle cx={pt.x} cy={pt.y} r="4.5" fill="#2f81f7" stroke="var(--surface)" strokeWidth="2" />
+                        <line x1={pt.x} x2={pt.x} y1={padT} y2={padT + chartH} stroke="#60a5fa" strokeDasharray="3 3" opacity="0.7" />
+                        <circle cx={pt.x} cy={pt.y} r="5" fill="#60a5fa" stroke="var(--surface-solid)" strokeWidth="2" />
                       </>
                     )}
                     {showLabel && (
-                      <text x={cx} y={height - 10} textAnchor="middle" className="axis-label">
+                      <text x={cx} y={height - 8} textAnchor="middle" className="axis-label">
                         {b.bucket.length === 10 ? b.bucket.slice(5) : b.bucket}
                       </text>
                     )}
@@ -215,14 +180,14 @@ export const TrendChart: React.FC<Props> = ({
                 );
               }
 
-              const segments: Array<{ key: string; val: number; color: string }> =
+              const segments =
                 view === 'agent'
                   ? orderedAgentIds
                       .filter((aid) => (b.byAgent[aid] || 0) > 0)
                       .map((aid) => ({
                         key: aid,
                         val: b.byAgent[aid] || 0,
-                        color: agentColorMap.get(aid) || '#58a6ff',
+                        color: agentColorMap.get(aid) || '#60a5fa',
                       }))
                   : TOKEN_TYPE_SERIES.filter((t) => b[t.key] > 0).map((t) => ({
                       key: t.key,
@@ -252,14 +217,14 @@ export const TrendChart: React.FC<Props> = ({
                         y={yCursor}
                         width={barW}
                         height={segH}
-                        rx={barW > 4 ? 2 : 0.5}
+                        rx={barW > 4 ? 2.5 : 1}
                         fill={seg.color}
-                        opacity={hoveredIdx === null || hoveredIdx === idx ? 0.94 : 0.4}
+                        opacity={hoveredIdx === null || hoveredIdx === idx ? 0.94 : 0.32}
                       />
                     );
                   })}
                   {showLabel && (
-                    <text x={cx} y={height - 10} textAnchor="middle" className="axis-label">
+                    <text x={cx} y={height - 8} textAnchor="middle" className="axis-label">
                       {b.bucket.length === 10 ? b.bucket.slice(5) : b.bucket}
                     </text>
                   )}
@@ -268,12 +233,45 @@ export const TrendChart: React.FC<Props> = ({
             })}
           </svg>
 
+          {hovered && !isCum && (
+            <div className="floating-tooltip">
+              <div className="tt-head">
+                <span className="mono">{hovered.bucket}</span>
+                <strong className="mono" title={formatExact(hovered.total)}>{formatTokens(hovered.total)}</strong>
+              </div>
+              <div className="tt-list">
+                {view === 'agent'
+                  ? Object.entries(hovered.byAgent)
+                      .sort((a, b) => b[1] - a[1])
+                      .slice(0, 5)
+                      .map(([aid, val]) => (
+                        <div key={aid} className="tt-item">
+                          <span>
+                            <i style={{ background: agentColorMap.get(aid) || '#60a5fa' }} />
+                            {agentNameMap.get(aid) || aid}
+                          </span>
+                          <span className="mono">{formatTokens(val)}</span>
+                        </div>
+                      ))
+                  : TOKEN_TYPE_SERIES.map((t) => (
+                      <div key={t.key} className="tt-item">
+                        <span>
+                          <i style={{ background: t.color }} />
+                          {t.label}
+                        </span>
+                        <span className="mono">{formatTokens(hovered[t.key])}</span>
+                      </div>
+                    ))}
+              </div>
+            </div>
+          )}
+
           {!isCum && (
             <div className="legend-row">
               {view === 'agent'
                 ? agents.slice(0, 8).map((a) => (
                     <span key={a.id} className="legend-item">
-                      <i style={{ background: a.color || '#58a6ff' }} />
+                      <i style={{ background: a.color || '#60a5fa' }} />
                       {a.name}
                     </span>
                   ))
@@ -283,49 +281,6 @@ export const TrendChart: React.FC<Props> = ({
                       {t.label}
                     </span>
                   ))}
-            </div>
-          )}
-
-          {hovered && (
-            <div className="trend-tooltip">
-              <div className="tt-title">
-                <span className="mono">{hovered.bucket}</span>
-                {isCum ? (
-                  <strong className="mono">
-                    累计 {formatTokens(hovered.cumulative)}（本期新增 +{formatTokens(hovered.total)}）
-                  </strong>
-                ) : (
-                  <strong className="mono">
-                    {formatTokens(hovered.total)}（精确 {formatExact(hovered.total)}）
-                  </strong>
-                )}
-              </div>
-              {!isCum && (
-                <div className="tt-grid">
-                  {view === 'agent'
-                    ? Object.entries(hovered.byAgent)
-                        .sort((a, b) => b[1] - a[1])
-                        .slice(0, 6)
-                        .map(([aid, val]) => (
-                          <div key={aid} className="tt-row">
-                            <span>
-                              <i style={{ background: agentColorMap.get(aid) || '#58a6ff' }} />
-                              {agentNameMap.get(aid) || aid}
-                            </span>
-                            <span className="mono">{formatTokens(val)}</span>
-                          </div>
-                        ))
-                    : TOKEN_TYPE_SERIES.map((t) => (
-                        <div key={t.key} className="tt-row">
-                          <span>
-                            <i style={{ background: t.color }} />
-                            {t.label}
-                          </span>
-                          <span className="mono">{formatTokens(hovered[t.key])}</span>
-                        </div>
-                      ))}
-                </div>
-              )}
             </div>
           )}
         </div>

@@ -201,7 +201,7 @@ export const App: React.FC = () => {
       </main>
 
       <footer className="footer-note">
-        <span>Token Ledger · 隐私优先的 AI Agent 长期消耗统计（不含任何 Prompt 或代码）</span>
+        <span>Token Ledger</span>
       </footer>
 
       {loaded.mode === 'live' && loaded.live && (

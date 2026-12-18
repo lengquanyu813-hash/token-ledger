@@ -131,7 +131,7 @@ export const claudeCodeCollector = {
           model,
           session_hash: sha256Short(`claude:${sessionId}`),
           ...norm,
-          estimated_cost_usd: estimateCostUsd(model, norm, pricing),
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt),
         };
 
         const prev = byKey.get(eventKey);

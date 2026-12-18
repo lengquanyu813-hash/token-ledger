@@ -22,7 +22,6 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
     return 4;
   }
 
-  // Pad front so first column aligns to Sunday=0..Saturday=6 (GitHub contribution grid)
   const firstDate = cells[0]?.date;
   const padDays = firstDate ? new Date(`${firstDate}T00:00:00Z`).getUTCDay() : 0;
   const padded: Array<HeatmapCell | null> = [
@@ -34,7 +33,6 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
     weeks.push(padded.slice(i, i + 7));
   }
 
-  // Compute month header labels at the first week where each month appears
   const monthLabels: Array<{ colIdx: number; label: string }> = [];
   let lastMonth = '';
   weeks.forEach((week, wi) => {
@@ -50,17 +48,24 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
     }
   });
 
-  const colPitch = 15; // 12px cell + 3px gap
+  const colPitch = 15;
 
   return (
-    <section className="card">
+    <section className="glass-card">
       <div className="card-header">
-        <div>
-          <h2>年度活跃热力图</h2>
-          <span className="card-sub">
-            近 365 天活跃 <strong className="mono">{nonZero.length}</strong> 天 · 共消耗{' '}
-            <strong className="mono">{formatTokens(yearTotal)}</strong> Token
-          </span>
+        <div className="card-title-group">
+          <h2>活跃日历</h2>
+          {hovered ? (
+            <span className="hover-pill mono">
+              {hovered.date} · {formatTokens(hovered.total)}
+              {hovered.topAgents.length > 0 &&
+                ` · ${hovered.topAgents.map((a) => `${a.name} ${formatTokens(a.total)}`).join(' / ')}`}
+            </span>
+          ) : (
+            <span className="quiet-stat mono">
+              {nonZero.length} 天 · {formatTokens(yearTotal)}
+            </span>
+          )}
         </div>
         <div className="hm-legend">
           <span>少</span>
@@ -118,24 +123,6 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
             </div>
           </div>
         </div>
-      </div>
-
-      <div className="hm-footer">
-        {hovered ? (
-          <div className="hm-detail">
-            <strong className="mono">{hovered.date}</strong>
-            <span className="mono">
-              {formatTokens(hovered.total)}（精确 {formatExact(hovered.total)}）
-            </span>
-            {hovered.topAgents.length > 0 && (
-              <span className="hm-top-agents">
-                {hovered.topAgents.map((a) => `${a.name} ${formatTokens(a.total)}`).join(' · ')}
-              </span>
-            )}
-          </div>
-        ) : (
-          <span className="card-sub">将鼠标悬停在任意日期方块上查看当天消耗与主要 Agent</span>
-        )}
       </div>
     </section>
   );

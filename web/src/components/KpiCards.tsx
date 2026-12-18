@@ -16,97 +16,65 @@ interface Props {
   onSelectAgent: (id: string) => void;
 }
 
-export const KpiCards: React.FC<Props> = ({ summary, agents, showCost, currency, onSelectAgent }) => {
+export const KpiCards: React.FC<Props> = ({ summary, showCost, currency }) => {
   return (
-    <section className="kpi-section">
-      <div className="kpi-grid">
-        <div className="card kpi-card kpi-hero">
-          <div className="kpi-label">累计消耗总 Token</div>
-          <div className="kpi-value num-display">{formatTokens(summary.totalTokens)}</div>
-          <div className="kpi-meta">
-            精确 <span className="mono">{formatExact(summary.totalTokens)}</span>
-            {showCost && (
-              <span className="kpi-cost"> · 参考 {formatCurrency(summary.estimatedCostUsd, currency)}</span>
-            )}
-          </div>
-          <div className="kpi-sub-row">
-            <span>最近一日 <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong></span>
-            <span>日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
-          </div>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-label">新增输入 / 缓存命中</div>
-          <div className="kpi-value num-display">
-            <span>{formatTokens(summary.inputTokens)}</span>
-            <span className="kpi-slash">/</span>
-            <span className="accent-cache">{formatTokens(summary.cacheReadTokens)}</span>
-          </div>
-          <div className="kpi-meta">
-            缓存命中率 <strong className="mono">{summary.cacheHitRate.toFixed(1)}%</strong>
-            {summary.cacheWriteTokens > 0 && (
-              <span> · 缓存写入 {formatTokens(summary.cacheWriteTokens)}</span>
-            )}
-          </div>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-label">总输出 Token</div>
-          <div className="kpi-value num-display">{formatTokens(summary.outputTokens)}</div>
-          <div className="kpi-meta">
-            {summary.reasoningTokens > 0
-              ? `含推理思考 ${formatTokens(summary.reasoningTokens)} · 共 ${formatExact(summary.totalEvents)} 次调用`
-              : `累计记录 ${formatExact(summary.totalEvents)} 次调用`}
-          </div>
-        </div>
-
-        <div className="card kpi-card">
-          <div className="kpi-label">活跃 Agent 与周期</div>
-          <div className="kpi-value num-display">
-            {summary.activeAgents}
-            <span className="kpi-unit"> 个</span>
-            <span className="kpi-slash">·</span>
-            {summary.activeDays}
-            <span className="kpi-unit"> 天</span>
-          </div>
-          <div className="kpi-meta mono">
-            {summary.firstDate && summary.lastDate
-              ? `${summary.firstDate} 至 ${summary.lastDate}`
-              : '暂无记录'}
-          </div>
+    <section className="kpi-grid">
+      <div className="glass-card kpi-card kpi-hero" title={`精确值：${formatExact(summary.totalTokens)}`}>
+        <div className="kpi-label">总消耗</div>
+        <div className="kpi-value num-display">{formatTokens(summary.totalTokens)}</div>
+        <div className="kpi-meta">
+          <span>今日 <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong></span>
+          <span className="dot-sep" />
+          <span>日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
         </div>
       </div>
 
-      {/* GitHub-style segmented share bar across all agents */}
-      {agents.length > 0 && summary.totalTokens > 0 && (
-        <div className="card share-strip-card">
-          <div className="share-strip-bar" role="img" aria-label="各 Agent Token 消耗占比条">
-            {agents.map((a) => (
-              <button
-                key={a.id}
-                className="share-segment"
-                style={{
-                  width: `${Math.max(0.8, a.sharePct)}%`,
-                  background: a.color || '#58a6ff',
-                }}
-                title={`${a.name}：${formatTokens(a.totalTokens)}（${a.sharePct.toFixed(1)}%）`}
-                onClick={() => onSelectAgent(a.id)}
-              />
-            ))}
+      <div className="glass-card kpi-card">
+        <div className="kpi-label">缓存命中率</div>
+        <div className="kpi-value num-display accent-cache">{summary.cacheHitRate.toFixed(1)}%</div>
+        <div className="kpi-meta">
+          <span>输入 <strong className="mono">{formatTokens(summary.inputTokens)}</strong></span>
+          <span className="dot-sep" />
+          <span>缓存 <strong className="mono">{formatTokens(summary.cacheReadTokens)}</strong></span>
+        </div>
+      </div>
+
+      <div className="glass-card kpi-card">
+        <div className="kpi-label">输出 Token</div>
+        <div className="kpi-value num-display">{formatTokens(summary.outputTokens)}</div>
+        <div className="kpi-meta">
+          {summary.reasoningTokens > 0 ? (
+            <>
+              <span>思考 <strong className="mono">{formatTokens(summary.reasoningTokens)}</strong></span>
+              <span className="dot-sep" />
+              <span><strong className="mono">{formatTokens(summary.totalEvents)}</strong> 次</span>
+            </>
+          ) : (
+            <span><strong className="mono">{formatExact(summary.totalEvents)}</strong> 次调用</span>
+          )}
+        </div>
+      </div>
+
+      {showCost ? (
+        <div className="glass-card kpi-card kpi-cost-card">
+          <div className="kpi-label">参考费用</div>
+          <div className="kpi-value num-display">{formatCurrency(summary.estimatedCostUsd, currency)}</div>
+          <div className="kpi-meta">
+            <span>{summary.activeAgents} 个 Agent</span>
+            <span className="dot-sep" />
+            <span>{summary.activeDays} 天</span>
           </div>
-          <div className="share-strip-legend">
-            {agents.map((a) => (
-              <button
-                key={a.id}
-                className="share-legend-btn"
-                onClick={() => onSelectAgent(a.id)}
-              >
-                <i style={{ background: a.color || '#58a6ff' }} />
-                <span className="share-legend-name">{a.name}</span>
-                <span className="share-legend-val mono">{formatTokens(a.totalTokens)}</span>
-                <span className="share-legend-pct mono">{a.sharePct.toFixed(1)}%</span>
-              </button>
-            ))}
+        </div>
+      ) : (
+        <div className="glass-card kpi-card">
+          <div className="kpi-label">活跃周期</div>
+          <div className="kpi-value num-display">
+            {summary.activeDays}
+            <span className="kpi-unit">天</span>
+          </div>
+          <div className="kpi-meta mono">
+            {summary.activeAgents} 个 Agent
+            {summary.firstDate && summary.lastDate ? ` · ${summary.firstDate.slice(5)} ~ ${summary.lastDate.slice(5)}` : ''}
           </div>
         </div>
       )}

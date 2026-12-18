@@ -1,6 +1,7 @@
 import React from 'react';
 import type { CurrencyCode, ModelSummary } from '../types.ts';
 import { formatCurrency, formatTokens, type AgentWithModels } from '../utils/aggregate.ts';
+import { BrandLogo } from './BrandLogo.tsx';
 
 interface Props {
   agents: AgentWithModels[];
@@ -25,23 +26,25 @@ export const BreakdownPanels: React.FC<Props> = ({
   onSelectAgent,
   onSelectModel,
 }) => {
-  const radius = 58;
+  const radius = 56;
   const circumference = 2 * Math.PI * radius;
   let offsetAcc = 0;
 
   return (
     <section className="two-col-grid">
-      {/* Left: Per-Agent Breakdown with Donut + Ranked Bars */}
-      <div className="card">
+      {/* Left: Per-Agent Breakdown */}
+      <div className="glass-card">
         <div className="card-header">
-          <div>
-            <h2>各 Agent 消耗排行</h2>
-            <span className="card-sub">点击任意 Agent 联动筛选全局图表</span>
-          </div>
+          <h2>Agent 消耗</h2>
+          {selectedAgent !== 'all' && (
+            <button className="btn-link-clear" onClick={() => onSelectAgent('all')}>
+              查看全部
+            </button>
+          )}
         </div>
 
         {agents.length === 0 ? (
-          <div className="empty-state">暂无 Agent 数据</div>
+          <div className="empty-state">暂无数据</div>
         ) : (
           <div className="agent-panel-body">
             <div className="donut-wrap">
@@ -60,21 +63,21 @@ export const BreakdownPanels: React.FC<Props> = ({
                       cy="75"
                       r={radius}
                       fill="none"
-                      stroke={a.color || '#3B82F6'}
-                      strokeWidth="18"
+                      stroke={a.color || '#60a5fa'}
+                      strokeWidth="15"
                       strokeDasharray={`${dash} ${circumference}`}
                       strokeDashoffset={dashOffset}
                       transform="rotate(-90 75 75)"
-                      opacity={active ? 0.95 : 0.3}
-                      className="clickable"
+                      opacity={active ? 0.96 : 0.25}
+                      className="clickable donut-seg"
                       onClick={() => onSelectAgent(selectedAgent === a.id ? 'all' : a.id)}
                     />
                   );
                 })}
-                <text x="75" y="71" textAnchor="middle" className="donut-total mono">
+                <text x="75" y="72" textAnchor="middle" className="donut-total num-display">
                   {formatTokens(totalTokens)}
                 </text>
-                <text x="75" y="89" textAnchor="middle" className="donut-sub">
+                <text x="75" y="90" textAnchor="middle" className="donut-sub">
                   {agents.length} 个 Agent
                 </text>
               </svg>
@@ -91,12 +94,14 @@ export const BreakdownPanels: React.FC<Props> = ({
                   >
                     <div className="rank-top">
                       <span className="rank-name">
-                        <i style={{ background: a.color || '#3B82F6' }} />
-                        {a.name}
+                        <BrandLogo agentId={a.id} size={22} />
+                        <span className="rank-title">{a.name}</span>
                       </span>
                       <span className="rank-val mono">
                         {formatTokens(a.totalTokens)}
-                        <em className="rank-pct">{a.sharePct.toFixed(1)}%</em>
+                        <em className="rank-pct">
+                          {showCost ? formatCurrency(a.estimatedCostUsd, currency) : `${a.sharePct.toFixed(1)}%`}
+                        </em>
                       </span>
                     </div>
                     <div className="rank-bar-bg">
@@ -104,7 +109,7 @@ export const BreakdownPanels: React.FC<Props> = ({
                         className="rank-bar-fill"
                         style={{
                           width: `${Math.max(2, a.sharePct)}%`,
-                          background: a.color || '#3B82F6',
+                          background: a.color || '#60a5fa',
                         }}
                       />
                     </div>
@@ -116,20 +121,22 @@ export const BreakdownPanels: React.FC<Props> = ({
         )}
       </div>
 
-      {/* Right: Per-Model Breakdown */}
-      <div className="card">
+      {/* Right: Per-Model Breakdown with Brand Logos */}
+      <div className="glass-card">
         <div className="card-header">
-          <div>
-            <h2>各模型消耗分布</h2>
-            <span className="card-sub">按消耗量排序 · 点击模型联动筛选</span>
-          </div>
+          <h2>模型消耗</h2>
+          {selectedModel !== 'all' && (
+            <button className="btn-link-clear" onClick={() => onSelectModel('all')}>
+              查看全部
+            </button>
+          )}
         </div>
 
         {models.length === 0 ? (
-          <div className="empty-state">暂无模型数据</div>
+          <div className="empty-state">暂无数据</div>
         ) : (
           <div className="rank-list model-list">
-            {models.slice(0, 12).map((m) => {
+            {models.slice(0, 14).map((m) => {
               const pct = totalTokens > 0 ? (m.totalTokens / totalTokens) * 100 : 0;
               const isSelected = selectedModel === m.model;
               return (
@@ -140,23 +147,18 @@ export const BreakdownPanels: React.FC<Props> = ({
                 >
                   <div className="rank-top">
                     <span className="rank-name model-name" title={m.model}>
-                      <span className="provider-pill">{m.provider}</span>
-                      {m.model}
+                      <BrandLogo model={m.model} provider={m.provider} size={22} />
+                      <span className="rank-title mono">{m.model}</span>
                     </span>
                     <span className="rank-val mono">
                       {formatTokens(m.totalTokens)}
-                      {showCost ? (
-                        <em className="rank-pct">{formatCurrency(m.estimatedCostUsd, currency)}</em>
-                      ) : (
-                        <em className="rank-pct">{pct.toFixed(1)}%</em>
-                      )}
+                      <em className="rank-pct">
+                        {showCost ? formatCurrency(m.estimatedCostUsd, currency) : `${pct.toFixed(1)}%`}
+                      </em>
                     </span>
                   </div>
                   <div className="rank-bar-bg">
-                    <div
-                      className="rank-bar-fill model-bar"
-                      style={{ width: `${Math.max(2, pct)}%` }}
-                    />
+                    <div className="rank-bar-fill model-bar" style={{ width: `${Math.max(2, pct)}%` }} />
                   </div>
                 </button>
               );

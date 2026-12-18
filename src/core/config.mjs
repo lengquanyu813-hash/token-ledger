@@ -125,7 +125,19 @@ export function saveCustomPricing(modelsPatch, customPath) {
   return out;
 }
 
-export function estimateCostUsd(model, tokens, pricing) {
+function isDeepSeekOffPeak(occurredAt) {
+  if (!occurredAt) return false;
+  const d = new Date(occurredAt);
+  if (Number.isNaN(d.getTime())) return false;
+  const dow = d.getUTCDay(); // 0=Sun, 6=Sat
+  if (dow === 0 || dow === 6) return true;
+  const hour = d.getUTCHours();
+  // DeepSeek peak windows: Mon-Fri 01:00-04:00 UTC and 06:00-10:00 UTC
+  const inPeak = (hour >= 1 && hour < 4) || (hour >= 6 && hour < 10);
+  return !inPeak;
+}
+
+export function estimateCostUsd(model, tokens, pricing, occurredAt = null) {
   if (!model || !pricing || !pricing.models) return null;
   const normalizedModel = String(model).toLowerCase().trim();
   const entries = Object.entries(pricing.models);
@@ -144,10 +156,27 @@ export function estimateCostUsd(model, tokens, pricing) {
   }
   if (!rate) return null;
 
-  const inputCost = ((tokens.input_tokens || 0) / 1_000_000) * (rate.input || 0);
-  const cacheReadCost = ((tokens.cache_read_tokens || 0) / 1_000_000) * (rate.cacheRead ?? rate.input ?? 0);
-  const cacheWriteCost = ((tokens.cache_write_tokens || 0) / 1_000_000) * (rate.cacheWrite ?? rate.input ?? 0);
-  const outputCost = ((tokens.output_tokens || 0) / 1_000_000) * (rate.output || 0);
+  const totalInput =
+    (tokens.input_tokens || 0) +
+    (tokens.cache_read_tokens || 0) +
+    (tokens.cache_write_tokens || 0);
+
+  let inMult = 1;
+  let outMult = 1;
+  if (rate.longContextThreshold && totalInput > rate.longContextThreshold) {
+    inMult *= rate.longContextInputMultiplier || 1;
+    outMult *= rate.longContextOutputMultiplier || 1;
+  }
+  if (rate.offPeakSchedule === 'deepseek' && isDeepSeekOffPeak(occurredAt)) {
+    const m = rate.offPeakMultiplier ?? 0.5;
+    inMult *= m;
+    outMult *= m;
+  }
+
+  const inputCost = ((tokens.input_tokens || 0) / 1_000_000) * (rate.input || 0) * inMult;
+  const cacheReadCost = ((tokens.cache_read_tokens || 0) / 1_000_000) * (rate.cacheRead ?? rate.input ?? 0) * inMult;
+  const cacheWriteCost = ((tokens.cache_write_tokens || 0) / 1_000_000) * (rate.cacheWrite ?? rate.input ?? 0) * inMult;
+  const outputCost = ((tokens.output_tokens || 0) / 1_000_000) * (rate.output || 0) * outMult;
 
   return Math.round((inputCost + cacheReadCost + cacheWriteCost + outputCost) * 1_000_000) / 1_000_000;
 }

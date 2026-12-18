@@ -434,7 +434,7 @@ export function openLedgerDb(dbPath) {
   function recalculateCosts(pricing) {
     const rows = db
       .prepare(`
-        SELECT id, model, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
+        SELECT id, occurred_at, model, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
         FROM usage_events
       `)
       .all();
@@ -444,7 +444,7 @@ export function openLedgerDb(dbPath) {
     db.exec('BEGIN IMMEDIATE');
     try {
       for (const r of rows) {
-        const nextCost = estimateCostUsd(r.model, r, pricing);
+        const nextCost = estimateCostUsd(r.model, r, pricing, r.occurred_at);
         if (nextCost !== r.estimated_cost_usd) {
           updStmt.run(nextCost, r.id);
           updated++;

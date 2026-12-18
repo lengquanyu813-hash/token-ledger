@@ -111,7 +111,7 @@ export const antigravityCollector = {
           model,
           session_hash: sha256Short(`antigravity:${convId}`),
           ...norm,
-          estimated_cost_usd: estimateCostUsd(model, norm, pricing),
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt),
         });
       }
 

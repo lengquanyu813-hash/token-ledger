@@ -224,7 +224,7 @@ export const codexCollector = {
             model: currentModel,
             session_hash: sha256Short(`codex:${sessionId}`),
             ...norm,
-            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing),
+            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt),
           });
         }
       }
