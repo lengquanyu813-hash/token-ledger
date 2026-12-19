@@ -17,11 +17,25 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: '手动录入',
 };
 
+type SortKey = 'totalTokens' | 'inputTokens' | 'cacheReadTokens' | 'outputTokens' | 'events';
+
+const SORT_COLS: Array<{ key: SortKey; label: string }> = [
+  { key: 'totalTokens', label: '总量' },
+  { key: 'inputTokens', label: '输入' },
+  { key: 'cacheReadTokens', label: '缓存' },
+  { key: 'outputTokens', label: '输出' },
+  { key: 'events', label: '次数' },
+];
+
 export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const [sortBy, setSortBy] = useState<'totalTokens' | 'inputTokens' | 'cacheReadTokens' | 'outputTokens' | 'events'>('totalTokens');
+  const [sortBy, setSortBy] = useState<SortKey>('totalTokens');
 
   const sorted = [...agents].sort((a, b) => b[sortBy] - a[sortBy]);
+
+  function toggleAgent(id: string) {
+    setExpanded((prev) => ({ ...prev, [id]: !prev[id] }));
+  }
 
   return (
     <section className="glass-card">
@@ -38,21 +52,18 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
               <tr>
                 <th>Agent</th>
                 <th>来源</th>
-                <th className="num clickable" onClick={() => setSortBy('totalTokens')}>
-                  总量 {sortBy === 'totalTokens' ? '↓' : ''}
-                </th>
-                <th className="num clickable" onClick={() => setSortBy('inputTokens')}>
-                  输入 {sortBy === 'inputTokens' ? '↓' : ''}
-                </th>
-                <th className="num clickable" onClick={() => setSortBy('cacheReadTokens')}>
-                  缓存 {sortBy === 'cacheReadTokens' ? '↓' : ''}
-                </th>
-                <th className="num clickable" onClick={() => setSortBy('outputTokens')}>
-                  输出 {sortBy === 'outputTokens' ? '↓' : ''}
-                </th>
-                <th className="num clickable" onClick={() => setSortBy('events')}>
-                  次数 {sortBy === 'events' ? '↓' : ''}
-                </th>
+                {SORT_COLS.map((col) => (
+                  <th key={col.key} className="num">
+                    <button
+                      type="button"
+                      className={`th-sort-btn ${sortBy === col.key ? 'is-sorted' : ''}`}
+                      onClick={() => setSortBy(col.key)}
+                    >
+                      {col.label}
+                      {sortBy === col.key && <span aria-hidden="true">↓</span>}
+                    </button>
+                  </th>
+                ))}
                 {showCost && <th className="num">费用</th>}
               </tr>
             </thead>
@@ -62,15 +73,33 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                 return (
                   <React.Fragment key={a.id}>
                     <tr
-                      className="agent-row clickable"
-                      onClick={() => setExpanded((prev) => ({ ...prev, [a.id]: !prev[a.id] }))}
+                      className={`agent-row clickable ${isOpen ? 'is-expanded' : ''}`}
+                      onClick={() => toggleAgent(a.id)}
                     >
                       <td>
-                        <div className="agent-cell">
-                          <span className="chevron">{isOpen ? '▾' : '▸'}</span>
+                        <button
+                          type="button"
+                          className="agent-expand-btn"
+                          aria-expanded={isOpen}
+                          aria-label={`${isOpen ? '收起' : '展开'} ${a.name} 的 ${a.models.length} 个模型明细`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleAgent(a.id);
+                          }}
+                        >
+                          <span className={`expand-chevron-box ${isOpen ? 'open' : ''}`} aria-hidden="true">
+                            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M6 3.5L10.5 8L6 12.5" />
+                            </svg>
+                          </span>
                           <BrandLogo agentId={a.id} size={26} />
-                          <strong>{a.name}</strong>
-                        </div>
+                          <span className="agent-expand-meta">
+                            <strong>{a.name}</strong>
+                            <span className="expand-state-tag">
+                              {isOpen ? `已展开 · ${a.models.length} 个模型` : `${a.models.length} 个模型`}
+                            </span>
+                          </span>
+                        </button>
                       </td>
                       <td>
                         <div className="tag-list">

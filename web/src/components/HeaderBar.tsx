@@ -64,6 +64,8 @@ export const HeaderBar: React.FC<Props> = ({
           {RANGES.map((r) => (
             <button
               key={r.key}
+              type="button"
+              aria-pressed={filter.range === r.key}
               className={`pill ${filter.range === r.key ? 'active' : ''}`}
               onClick={() => onFilterChange({ range: r.key })}
             >
@@ -74,6 +76,8 @@ export const HeaderBar: React.FC<Props> = ({
 
         <div className="header-actions">
           <button
+            type="button"
+            aria-pressed={showCost}
             className={`btn btn-glass ${showCost ? 'active' : ''}`}
             onClick={onToggleCost}
             title="显示或隐藏官方参考费用"

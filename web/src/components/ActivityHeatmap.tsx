@@ -7,6 +7,7 @@ interface Props {
 
 export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
   const [hovered, setHovered] = useState<HeatmapCell | null>(null);
+  const [pinned, setPinned] = useState<HeatmapCell | null>(null);
 
   const nonZero = cells.map((c) => c.total).filter((v) => v > 0).sort((a, b) => a - b);
   const yearTotal = cells.reduce((s, c) => s + c.total, 0);
@@ -48,26 +49,19 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
     }
   });
 
-  const colPitch = 15;
+  const colPitch = 16; // 13px cell + 3px gap
+  const activeCell = hovered || pinned;
 
   return (
     <section className="glass-card">
       <div className="card-header">
         <div className="card-title-group">
           <h2>活跃日历</h2>
-          {hovered ? (
-            <span className="hover-pill mono">
-              {hovered.date} · {formatTokens(hovered.total)}
-              {hovered.topAgents.length > 0 &&
-                ` · ${hovered.topAgents.map((a) => `${a.name} ${formatTokens(a.total)}`).join(' / ')}`}
-            </span>
-          ) : (
-            <span className="quiet-stat mono">
-              {nonZero.length} 天 · {formatTokens(yearTotal)}
-            </span>
-          )}
+          <span className="quiet-stat mono">
+            {nonZero.length} 天 · {formatTokens(yearTotal)}
+          </span>
         </div>
-        <div className="hm-legend">
+        <div className="hm-legend" aria-hidden="true">
           <span>少</span>
           {[0, 1, 2, 3, 4].map((lv) => (
             <span key={lv} className={`hm-cell lv-${lv}`} />
@@ -106,16 +100,22 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
                 <div key={wi} className="hm-col">
                   {week.map((cell, di) =>
                     cell ? (
-                      <div
+                      <button
                         key={cell.date}
+                        type="button"
                         className={`hm-cell lv-${levelFor(cell.total)} ${
-                          hovered?.date === cell.date ? 'active' : ''
+                          activeCell?.date === cell.date ? 'active' : ''
                         }`}
-                        onMouseEnter={() => setHovered(cell)}
+                        aria-pressed={pinned?.date === cell.date}
+                        aria-label={`${cell.date}：${formatTokens(cell.total)} Token`}
                         title={`${cell.date}：${formatTokens(cell.total)}（${formatExact(cell.total)}）`}
+                        onMouseEnter={() => setHovered(cell)}
+                        onFocus={() => setHovered(cell)}
+                        onBlur={() => setHovered((cur) => (cur?.date === cell.date ? null : cur))}
+                        onClick={() => setPinned((prev) => (prev?.date === cell.date ? null : cell))}
                       />
                     ) : (
-                      <div key={`pad-${wi}-${di}`} className="hm-cell empty" />
+                      <span key={`pad-${wi}-${di}`} className="hm-cell empty" aria-hidden="true" />
                     )
                   )}
                 </div>
@@ -124,6 +124,33 @@ export const ActivityHeatmap: React.FC<Props> = ({ cells }) => {
           </div>
         </div>
       </div>
+
+      {activeCell && (
+        <div className="hm-inspector" role="status" aria-live="polite">
+          <div className="hm-inspector-main">
+            <strong className="mono">{activeCell.date}</strong>
+            <span className="mono strong">{formatTokens(activeCell.total)}</span>
+            <span className="tt-exact mono">精确 {formatExact(activeCell.total)}</span>
+            {activeCell.topAgents.length > 0 && (
+              <span className="hm-inspector-agents">
+                {activeCell.topAgents.map((a) => `${a.name} ${formatTokens(a.total)}`).join(' · ')}
+              </span>
+            )}
+          </div>
+          {pinned && (
+            <button
+              type="button"
+              className="btn-link-clear"
+              onClick={() => {
+                setPinned(null);
+                setHovered(null);
+              }}
+            >
+              取消固定
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 };
