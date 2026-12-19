@@ -15,7 +15,7 @@ interface Props {
   onSelectModel: (model: string) => void;
 }
 
-const DEFAULT_MODEL_COUNT = 6;
+const DEFAULT_MODEL_COUNT = 5;
 
 export const BreakdownPanels: React.FC<Props> = ({
   agents,
@@ -42,9 +42,9 @@ export const BreakdownPanels: React.FC<Props> = ({
   const visibleModels = isModelExpanded ? models : models.slice(0, DEFAULT_MODEL_COUNT);
 
   return (
-    <section className="two-col-grid">
+    <section className={`two-col-grid ${isModelExpanded ? 'models-expanded' : ''}`}>
       {/* Left: Per-Agent Breakdown */}
-      <div className="glass-card">
+      <div className="glass-card breakdown-card agent-breakdown-card">
         <div className="card-header">
           <h2>Agent 消耗</h2>
           {selectedAgent !== 'all' && (
@@ -135,7 +135,7 @@ export const BreakdownPanels: React.FC<Props> = ({
       </div>
 
       {/* Right: Per-Model Breakdown (expand/collapse in normal page flow — zero scroll trap) */}
-      <div className="glass-card">
+      <div className="glass-card breakdown-card model-breakdown-card">
         <div className="card-header">
           <div className="card-title-group">
             <h2>模型消耗</h2>
