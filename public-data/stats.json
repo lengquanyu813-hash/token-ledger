@@ -1,16 +1,18 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T12:22:08.653Z",
+  "generatedAt": "2026-12-19T12:42:51.410Z",
   "timezone": "Asia/Shanghai",
   "summary": {
-    "totalTokens": 3073969226,
-    "inputTokens": 79559184,
-    "cacheReadTokens": 2982818300,
+    "totalTokens": 2825546108,
+    "inputTokens": 77953971,
+    "cacheReadTokens": 2736290126,
     "cacheWriteTokens": 0,
-    "outputTokens": 11591742,
-    "reasoningTokens": 1619461,
-    "estimatedCostUsd": 946.735,
-    "totalEvents": 18024,
+    "outputTokens": 11302011,
+    "reasoningTokens": 1489366,
+    "estimatedCostUsd": 887.7843,
+    "unpricedTokens": 2620701,
+    "unpricedEvents": 5,
+    "totalEvents": 18068,
     "activeDays": 85,
     "firstDate": "2026-05-25",
     "lastDate": "2026-12-19"
@@ -24,14 +26,16 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 2372986060,
-      "inputTokens": 44621704,
-      "cacheReadTokens": 2323115940,
+      "totalTokens": 2118734077,
+      "inputTokens": 42605403,
+      "cacheReadTokens": 2071243160,
       "cacheWriteTokens": 0,
-      "outputTokens": 5248416,
-      "reasoningTokens": 1619461,
-      "estimatedCostUsd": 763.0721,
-      "events": 12313,
+      "outputTokens": 4885514,
+      "reasoningTokens": 1489366,
+      "estimatedCostUsd": 708.3471,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
+      "events": 12342,
       "firstDate": "2026-05-28",
       "lastDate": "2026-12-19"
     },
@@ -43,14 +47,16 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 315116161,
-      "inputTokens": 26701448,
-      "cacheReadTokens": 284894104,
+      "totalTokens": 320945026,
+      "inputTokens": 27112536,
+      "cacheReadTokens": 290238710,
       "cacheWriteTokens": 0,
-      "outputTokens": 3520609,
+      "outputTokens": 3593780,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 142.7609,
-      "events": 2382,
+      "estimatedCostUsd": 145.8935,
+      "unpricedTokens": 2620701,
+      "unpricedEvents": 5,
+      "events": 2397,
       "firstDate": "2026-12-04",
       "lastDate": "2026-12-19"
     },
@@ -68,7 +74,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1708641,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 14.7017,
+      "estimatedCostUsd": 14.6459,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 2179,
       "firstDate": "2026-05-25",
       "lastDate": "2026-06-25"
@@ -87,7 +95,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1114076,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 26.2003,
+      "estimatedCostUsd": 18.8978,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 1150,
       "firstDate": "2026-12-09",
       "lastDate": "2026-12-15"
@@ -97,13 +107,15 @@
     {
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "totalTokens": 1580041661,
-      "inputTokens": 23020746,
-      "cacheReadTokens": 1554596110,
+      "totalTokens": 1342499398,
+      "inputTokens": 21282181,
+      "cacheReadTokens": 1319074214,
       "cacheWriteTokens": 0,
-      "outputTokens": 2424805,
-      "reasoningTokens": 807681,
-      "estimatedCostUsd": 346.7595,
+      "outputTokens": 2143003,
+      "reasoningTokens": 682891,
+      "estimatedCostUsd": 288.4079,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 6262
     },
     {
@@ -116,6 +128,8 @@
       "outputTokens": 1363021,
       "reasoningTokens": 536623,
       "estimatedCostUsd": 68.1216,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 2089
     },
     {
@@ -127,32 +141,38 @@
       "cacheWriteTokens": 0,
       "outputTokens": 1682982,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 14.6511,
+      "estimatedCostUsd": 14.5954,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 2157
     },
     {
       "model": "gpt-6.3-astra",
       "provider": "openai",
-      "totalTokens": 244015371,
-      "inputTokens": 4123234,
-      "cacheReadTokens": 239331606,
+      "totalTokens": 227305651,
+      "inputTokens": 3845498,
+      "cacheReadTokens": 222980722,
       "cacheWriteTokens": 0,
-      "outputTokens": 560531,
-      "reasoningTokens": 29814,
-      "estimatedCostUsd": 164.7808,
-      "events": 1918
+      "outputTokens": 479431,
+      "reasoningTokens": 24509,
+      "estimatedCostUsd": 139.1335,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
+      "events": 1947
     },
     {
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "totalTokens": 127079812,
-      "inputTokens": 7235450,
-      "cacheReadTokens": 118163398,
+      "totalTokens": 132908677,
+      "inputTokens": 7646538,
+      "cacheReadTokens": 123508004,
       "cacheWriteTokens": 0,
-      "outputTokens": 1680964,
+      "outputTokens": 1754135,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 64.6453,
-      "events": 704
+      "estimatedCostUsd": 67.7779,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
+      "events": 719
     },
     {
       "model": "qwen4-max",
@@ -163,7 +183,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 911223,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 25.6955,
+      "estimatedCostUsd": 18.2501,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 704
     },
     {
@@ -176,6 +198,8 @@
       "outputTokens": 377364,
       "reasoningTokens": 78158,
       "estimatedCostUsd": 156.871,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 796
     },
     {
@@ -188,6 +212,8 @@
       "outputTokens": 319977,
       "reasoningTokens": 115320,
       "estimatedCostUsd": 16.1054,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 737
     },
     {
@@ -200,6 +226,8 @@
       "outputTokens": 689425,
       "reasoningTokens": 0,
       "estimatedCostUsd": 17.8962,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 835
     },
     {
@@ -212,6 +240,8 @@
       "outputTokens": 351508,
       "reasoningTokens": 0,
       "estimatedCostUsd": 11.8155,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 285
     },
     {
@@ -223,7 +253,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 149617,
       "reasoningTokens": 35950,
-      "estimatedCostUsd": 8.3939,
+      "estimatedCostUsd": 32.0792,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 404
     },
     {
@@ -236,6 +268,8 @@
       "outputTokens": 286311,
       "reasoningTokens": 0,
       "estimatedCostUsd": 19.9774,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 327
     },
     {
@@ -248,6 +282,8 @@
       "outputTokens": 299164,
       "reasoningTokens": 0,
       "estimatedCostUsd": 8.7876,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 114
     },
     {
@@ -259,7 +295,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 93985,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 0.143,
+      "estimatedCostUsd": 0.286,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 132
     },
     {
@@ -272,6 +310,8 @@
       "outputTokens": 108868,
       "reasoningTokens": 0,
       "estimatedCostUsd": 0.3618,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 314
     },
     {
@@ -284,6 +324,8 @@
       "outputTokens": 123249,
       "reasoningTokens": 0,
       "estimatedCostUsd": 15.5181,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 55
     },
     {
@@ -296,6 +338,8 @@
       "outputTokens": 11988,
       "reasoningTokens": 0,
       "estimatedCostUsd": 2.5629,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 24
     },
     {
@@ -307,7 +351,9 @@
       "cacheWriteTokens": 0,
       "outputTokens": 53101,
       "reasoningTokens": 15915,
-      "estimatedCostUsd": 2.0399,
+      "estimatedCostUsd": 7.6284,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 107
     },
     {
@@ -320,11 +366,13 @@
       "outputTokens": 51292,
       "reasoningTokens": 0,
       "estimatedCostUsd": 1.0173,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 28
     },
     {
       "model": "unknown",
-      "provider": "google",
+      "provider": "unknown",
       "totalTokens": 2620701,
       "inputTokens": 63334,
       "cacheReadTokens": 2532719,
@@ -332,6 +380,8 @@
       "outputTokens": 24648,
       "reasoningTokens": 0,
       "estimatedCostUsd": null,
+      "unpricedTokens": 2620701,
+      "unpricedEvents": 5,
       "events": 5
     },
     {
@@ -344,6 +394,8 @@
       "outputTokens": 25659,
       "reasoningTokens": 0,
       "estimatedCostUsd": 0.0506,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 22
     },
     {
@@ -356,6 +408,8 @@
       "outputTokens": 1877,
       "reasoningTokens": 0,
       "estimatedCostUsd": 0.5176,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 4
     },
     {
@@ -368,6 +422,8 @@
       "outputTokens": 183,
       "reasoningTokens": 0,
       "estimatedCostUsd": 0.023,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 1
     }
   ],
@@ -440,7 +496,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 115375,
       "reasoningTokens": 9082,
-      "estimatedCostUsd": 1.0335,
+      "estimatedCostUsd": 2.9652,
       "events": 73,
       "byAgent": {
         "claude-code": {
@@ -467,7 +523,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 9890,
       "reasoningTokens": 2909,
-      "estimatedCostUsd": 0.4324,
+      "estimatedCostUsd": 1.6305,
       "events": 23,
       "byAgent": {
         "codex": {
@@ -707,7 +763,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 11441,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 0.1115,
+      "estimatedCostUsd": 0.0557,
       "events": 16,
       "byAgent": {
         "claude-code": {
@@ -747,7 +803,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 15389,
       "reasoningTokens": 3924,
-      "estimatedCostUsd": 0.8709,
+      "estimatedCostUsd": 3.3295,
       "events": 54,
       "byAgent": {
         "codex": {
@@ -827,7 +883,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 19498,
       "reasoningTokens": 1979,
-      "estimatedCostUsd": 0.5061,
+      "estimatedCostUsd": 1.8295,
       "events": 57,
       "byAgent": {
         "codex": {
@@ -847,7 +903,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 3917,
       "reasoningTokens": 710,
-      "estimatedCostUsd": 0.1187,
+      "estimatedCostUsd": 0.4355,
       "events": 13,
       "byAgent": {
         "codex": {
@@ -867,7 +923,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 62556,
       "reasoningTokens": 14282,
-      "estimatedCostUsd": 3.5781,
+      "estimatedCostUsd": 13.6867,
       "events": 183,
       "byAgent": {
         "codex": {
@@ -887,7 +943,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 63222,
       "reasoningTokens": 18940,
-      "estimatedCostUsd": 3.9396,
+      "estimatedCostUsd": 15.126,
       "events": 148,
       "byAgent": {
         "codex": {
@@ -1047,7 +1103,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 424,
       "reasoningTokens": 39,
-      "estimatedCostUsd": 0.2515,
+      "estimatedCostUsd": 1.0016,
       "events": 3,
       "byAgent": {
         "codex": {
@@ -1862,13 +1918,13 @@
     },
     {
       "date": "2026-12-07",
-      "totalTokens": 224662007,
-      "inputTokens": 4062711,
-      "cacheReadTokens": 220097637,
+      "totalTokens": 63156605,
+      "inputTokens": 2902206,
+      "cacheReadTokens": 59950181,
       "cacheWriteTokens": 0,
-      "outputTokens": 501659,
-      "reasoningTokens": 130399,
-      "estimatedCostUsd": 56.5779,
+      "outputTokens": 304218,
+      "reasoningTokens": 17491,
+      "estimatedCostUsd": 16.8788,
       "events": 572,
       "byAgent": {
         "antigravity": {
@@ -1879,11 +1935,11 @@
           "output": 230825
         },
         "codex": {
-          "total": 203679324,
-          "input": 1941226,
-          "cacheRead": 201467264,
+          "total": 42173922,
+          "input": 780721,
+          "cacheRead": 41319808,
           "cacheWrite": 0,
-          "output": 270834
+          "output": 73393
         }
       }
     },
@@ -1915,7 +1971,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 291743,
       "reasoningTokens": 27735,
-      "estimatedCostUsd": 27.8308,
+      "estimatedCostUsd": 26.7131,
       "events": 799,
       "byAgent": {
         "antigravity": {
@@ -2017,7 +2073,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 849730,
       "reasoningTokens": 9188,
-      "estimatedCostUsd": 59.8934,
+      "estimatedCostUsd": 55.8891,
       "events": 1212,
       "byAgent": {
         "codex": {
@@ -2038,13 +2094,13 @@
     },
     {
       "date": "2026-12-13",
-      "totalTokens": 156448027,
-      "inputTokens": 5713163,
-      "cacheReadTokens": 149774306,
+      "totalTokens": 135893991,
+      "inputTokens": 5408349,
+      "cacheReadTokens": 129618402,
       "cacheWriteTokens": 0,
-      "outputTokens": 960558,
-      "reasoningTokens": 17006,
-      "estimatedCostUsd": 97.4608,
+      "outputTokens": 867240,
+      "reasoningTokens": 10924,
+      "estimatedCostUsd": 67.2627,
       "events": 950,
       "byAgent": {
         "antigravity": {
@@ -2055,11 +2111,11 @@
           "output": 482538
         },
         "codex": {
-          "total": 91358620,
-          "input": 1353447,
-          "cacheRead": 89715328,
+          "total": 70804584,
+          "input": 1048633,
+          "cacheRead": 69559424,
           "cacheWrite": 0,
-          "output": 289845
+          "output": 196527
         },
         "deepseek-harness": {
           "total": 33749325,
@@ -2098,7 +2154,7 @@
       "cacheWriteTokens": 0,
       "outputTokens": 270910,
       "reasoningTokens": 752,
-      "estimatedCostUsd": 17.2843,
+      "estimatedCostUsd": 17.4273,
       "events": 333,
       "byAgent": {
         "antigravity": {
@@ -2153,13 +2209,13 @@
     },
     {
       "date": "2026-12-18",
-      "totalTokens": 223054424,
-      "inputTokens": 4126789,
-      "cacheReadTokens": 218298731,
+      "totalTokens": 147017563,
+      "inputTokens": 3548729,
+      "cacheReadTokens": 142924291,
       "cacheWriteTokens": 0,
-      "outputTokens": 628904,
-      "reasoningTokens": 26809,
-      "estimatedCostUsd": 69.3951,
+      "outputTokens": 544543,
+      "reasoningTokens": 14927,
+      "estimatedCostUsd": 50.7426,
       "events": 774,
       "byAgent": {
         "antigravity": {
@@ -2170,38 +2226,38 @@
           "output": 435432
         },
         "codex": {
-          "total": 170976374,
-          "input": 2289352,
-          "cacheRead": 168493550,
+          "total": 94939513,
+          "input": 1711292,
+          "cacheRead": 93119110,
           "cacheWrite": 0,
-          "output": 193472
+          "output": 109111
         }
       }
     },
     {
       "date": "2026-12-19",
-      "totalTokens": 71329690,
-      "inputTokens": 4138103,
-      "cacheReadTokens": 66887355,
+      "totalTokens": 81002871,
+      "inputTokens": 4576269,
+      "cacheReadTokens": 76036981,
       "cacheWriteTokens": 0,
-      "outputTokens": 304232,
-      "reasoningTokens": 5368,
-      "estimatedCostUsd": 31.0517,
-      "events": 457,
+      "outputTokens": 389621,
+      "reasoningTokens": 6145,
+      "estimatedCostUsd": 36.4116,
+      "events": 501,
       "byAgent": {
         "antigravity": {
-          "total": 17096228,
-          "input": 2531556,
-          "cacheRead": 14337762,
+          "total": 22925093,
+          "input": 2942644,
+          "cacheRead": 19682368,
           "cacheWrite": 0,
-          "output": 226910
+          "output": 300081
         },
         "codex": {
-          "total": 54233462,
-          "input": 1606547,
-          "cacheRead": 52549593,
+          "total": 58077778,
+          "input": 1633625,
+          "cacheRead": 56354613,
           "cacheWrite": 0,
-          "output": 77322
+          "output": 89540
         }
       }
     }
@@ -2219,6 +2275,8 @@
       "output": 28857,
       "reasoning": 0,
       "costUsd": 0.1705,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 44
     },
     {
@@ -2233,6 +2291,8 @@
       "output": 2162,
       "reasoning": 0,
       "costUsd": 0.0318,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 9
     },
     {
@@ -2247,6 +2307,8 @@
       "output": 4739,
       "reasoning": 0,
       "costUsd": 0.0822,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 24
     },
     {
@@ -2261,6 +2323,8 @@
       "output": 87553,
       "reasoning": 0,
       "costUsd": 0.2968,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 43
     },
     {
@@ -2274,7 +2338,9 @@
       "cacheWrite": 0,
       "output": 27822,
       "reasoning": 9082,
-      "costUsd": 0.7366,
+      "costUsd": 2.6684,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 30
     },
     {
@@ -2288,7 +2354,9 @@
       "cacheWrite": 0,
       "output": 9890,
       "reasoning": 2909,
-      "costUsd": 0.4324,
+      "costUsd": 1.6305,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 23
     },
     {
@@ -2303,6 +2371,8 @@
       "output": 152103,
       "reasoning": 0,
       "costUsd": 0.6734,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 95
     },
     {
@@ -2317,6 +2387,8 @@
       "output": 167217,
       "reasoning": 0,
       "costUsd": 2.2445,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 409
     },
     {
@@ -2331,6 +2403,8 @@
       "output": 55013,
       "reasoning": 0,
       "costUsd": 0.454,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 139
     },
     {
@@ -2345,6 +2419,8 @@
       "output": 89153,
       "reasoning": 0,
       "costUsd": 0.529,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 81
     },
     {
@@ -2359,6 +2435,8 @@
       "output": 11461,
       "reasoning": 0,
       "costUsd": 0.2266,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 29
     },
     {
@@ -2373,6 +2451,8 @@
       "output": 83271,
       "reasoning": 0,
       "costUsd": 0.2877,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 40
     },
     {
@@ -2387,6 +2467,8 @@
       "output": 205481,
       "reasoning": 0,
       "costUsd": 1.6638,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 441
     },
     {
@@ -2401,6 +2483,8 @@
       "output": 22489,
       "reasoning": 0,
       "costUsd": 0.043,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 17
     },
     {
@@ -2415,6 +2499,8 @@
       "output": 190111,
       "reasoning": 0,
       "costUsd": 2.8964,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 257
     },
     {
@@ -2429,6 +2515,8 @@
       "output": 11360,
       "reasoning": 0,
       "costUsd": 0.0963,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 36
     },
     {
@@ -2443,6 +2531,8 @@
       "output": 101176,
       "reasoning": 0,
       "costUsd": 1.0856,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 138
     },
     {
@@ -2457,6 +2547,8 @@
       "output": 230830,
       "reasoning": 0,
       "costUsd": 2.3103,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 177
     },
     {
@@ -2470,7 +2562,9 @@
       "cacheWrite": 0,
       "output": 11441,
       "reasoning": 0,
-      "costUsd": 0.1115,
+      "costUsd": 0.0557,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 16
     },
     {
@@ -2485,6 +2579,8 @@
       "output": 42577,
       "reasoning": 0,
       "costUsd": 0.1581,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 21
     },
     {
@@ -2498,7 +2594,9 @@
       "cacheWrite": 0,
       "output": 15389,
       "reasoning": 3924,
-      "costUsd": 0.8709,
+      "costUsd": 3.3295,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 54
     },
     {
@@ -2513,6 +2611,8 @@
       "output": 112425,
       "reasoning": 0,
       "costUsd": 0.7308,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 71
     },
     {
@@ -2527,6 +2627,8 @@
       "output": 71327,
       "reasoning": 0,
       "costUsd": 0.382,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 55
     },
     {
@@ -2541,6 +2643,8 @@
       "output": 3170,
       "reasoning": 0,
       "costUsd": 0.0076,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 5
     },
     {
@@ -2555,6 +2659,8 @@
       "output": 24725,
       "reasoning": 0,
       "costUsd": 0.2197,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 32
     },
     {
@@ -2568,7 +2674,9 @@
       "cacheWrite": 0,
       "output": 19498,
       "reasoning": 1979,
-      "costUsd": 0.5061,
+      "costUsd": 1.8295,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 57
     },
     {
@@ -2582,7 +2690,9 @@
       "cacheWrite": 0,
       "output": 3917,
       "reasoning": 710,
-      "costUsd": 0.1187,
+      "costUsd": 0.4355,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 13
     },
     {
@@ -2596,7 +2706,9 @@
       "cacheWrite": 0,
       "output": 62556,
       "reasoning": 14282,
-      "costUsd": 3.5781,
+      "costUsd": 13.6867,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 183
     },
     {
@@ -2610,7 +2722,9 @@
       "cacheWrite": 0,
       "output": 63222,
       "reasoning": 18940,
-      "costUsd": 3.9396,
+      "costUsd": 15.126,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 148
     },
     {
@@ -2625,6 +2739,8 @@
       "output": 43599,
       "reasoning": 7102,
       "costUsd": 7.3081,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 50
     },
     {
@@ -2639,6 +2755,8 @@
       "output": 10684,
       "reasoning": 1458,
       "costUsd": 5.1489,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 39
     },
     {
@@ -2653,6 +2771,8 @@
       "output": 7367,
       "reasoning": 1325,
       "costUsd": 4.311,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 37
     },
     {
@@ -2667,6 +2787,8 @@
       "output": 45873,
       "reasoning": 4659,
       "costUsd": 22.1762,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 83
     },
     {
@@ -2681,6 +2803,8 @@
       "output": 8857,
       "reasoning": 676,
       "costUsd": 7.1856,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 23
     },
     {
@@ -2695,6 +2819,8 @@
       "output": 22044,
       "reasoning": 1148,
       "costUsd": 24.1381,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 166
     },
     {
@@ -2709,6 +2835,8 @@
       "output": 7496,
       "reasoning": 427,
       "costUsd": 11.0521,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 55
     },
     {
@@ -2722,7 +2850,9 @@
       "cacheWrite": 0,
       "output": 424,
       "reasoning": 39,
-      "costUsd": 0.2515,
+      "costUsd": 1.0016,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 3
     },
     {
@@ -2737,6 +2867,8 @@
       "output": 6107,
       "reasoning": 818,
       "costUsd": 11.0148,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 52
     },
     {
@@ -2751,6 +2883,8 @@
       "output": 29738,
       "reasoning": 1905,
       "costUsd": 10.3434,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 51
     },
     {
@@ -2765,6 +2899,8 @@
       "output": 1885,
       "reasoning": 26,
       "costUsd": 0.2859,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 2
     },
     {
@@ -2779,6 +2915,8 @@
       "output": 1074,
       "reasoning": 12,
       "costUsd": 2.5377,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 5
     },
     {
@@ -2793,6 +2931,8 @@
       "output": 65648,
       "reasoning": 7327,
       "costUsd": 11.9805,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 52
     },
     {
@@ -2807,6 +2947,8 @@
       "output": 93215,
       "reasoning": 30643,
       "costUsd": 26.8181,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 124
     },
     {
@@ -2821,6 +2963,8 @@
       "output": 84755,
       "reasoning": 31651,
       "costUsd": 4.9995,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 259
     },
     {
@@ -2835,6 +2979,8 @@
       "output": 75637,
       "reasoning": 12735,
       "costUsd": 3.8192,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 134
     },
     {
@@ -2849,6 +2995,8 @@
       "output": 58362,
       "reasoning": 19190,
       "costUsd": 3.5931,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 170
     },
     {
@@ -2863,6 +3011,8 @@
       "output": 38380,
       "reasoning": 17652,
       "costUsd": 1.3041,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 87
     },
     {
@@ -2877,6 +3027,8 @@
       "output": 77745,
       "reasoning": 25320,
       "costUsd": 4.1676,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 217
     },
     {
@@ -2891,6 +3043,8 @@
       "output": 207272,
       "reasoning": 100547,
       "costUsd": 8.149,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 240
     },
     {
@@ -2905,6 +3059,8 @@
       "output": 33224,
       "reasoning": 20259,
       "costUsd": 12.3595,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 56
     },
     {
@@ -2919,6 +3075,8 @@
       "output": 197004,
       "reasoning": 87265,
       "costUsd": 7.8052,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 259
     },
     {
@@ -2933,6 +3091,8 @@
       "output": 195433,
       "reasoning": 88575,
       "costUsd": 6.3995,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 180
     },
     {
@@ -2947,6 +3107,8 @@
       "output": 77500,
       "reasoning": 34340,
       "costUsd": 2.2513,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 67
     },
     {
@@ -2961,6 +3123,8 @@
       "output": 105165,
       "reasoning": 47630,
       "costUsd": 4.1942,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 126
     },
     {
@@ -2975,6 +3139,8 @@
       "output": 60814,
       "reasoning": 27702,
       "costUsd": 2.6858,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 94
     },
     {
@@ -2989,6 +3155,8 @@
       "output": 60815,
       "reasoning": 18475,
       "costUsd": 2.6349,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 118
     },
     {
@@ -3003,6 +3171,8 @@
       "output": 62843,
       "reasoning": 34092,
       "costUsd": 2.3895,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 87
     },
     {
@@ -3017,6 +3187,8 @@
       "output": 12891,
       "reasoning": 2204,
       "costUsd": 0.5273,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 28
     },
     {
@@ -3031,6 +3203,8 @@
       "output": 553,
       "reasoning": 373,
       "costUsd": 0.2112,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 1
     },
     {
@@ -3045,6 +3219,8 @@
       "output": 67455,
       "reasoning": 29939,
       "costUsd": 2.2332,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 57
     },
     {
@@ -3059,6 +3235,8 @@
       "output": 18036,
       "reasoning": 7569,
       "costUsd": 1.686,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 71
     },
     {
@@ -3073,6 +3251,8 @@
       "output": 10674,
       "reasoning": 3088,
       "costUsd": 4.6698,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 49
     },
     {
@@ -3087,6 +3267,8 @@
       "output": 134592,
       "reasoning": 38435,
       "costUsd": 11.9362,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 168
     },
     {
@@ -3101,6 +3283,8 @@
       "output": 63038,
       "reasoning": 18610,
       "costUsd": 2.8048,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 103
     },
     {
@@ -3115,6 +3299,8 @@
       "output": 74587,
       "reasoning": 6924,
       "costUsd": 5.9767,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 312
     },
     {
@@ -3129,6 +3315,8 @@
       "output": 102292,
       "reasoning": 26979,
       "costUsd": 5.9197,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 140
     },
     {
@@ -3143,6 +3331,8 @@
       "output": 103326,
       "reasoning": 33276,
       "costUsd": 9.9628,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 133
     },
     {
@@ -3157,6 +3347,8 @@
       "output": 51483,
       "reasoning": 19355,
       "costUsd": 7.0187,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 99
     },
     {
@@ -3171,6 +3363,8 @@
       "output": 51891,
       "reasoning": 17448,
       "costUsd": 3.2036,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 76
     },
     {
@@ -3185,6 +3379,8 @@
       "output": 164438,
       "reasoning": 59340,
       "costUsd": 19.0004,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 328
     },
     {
@@ -3199,6 +3395,8 @@
       "output": 56524,
       "reasoning": 17966,
       "costUsd": 2.9331,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 68
     },
     {
@@ -3213,6 +3411,8 @@
       "output": 207225,
       "reasoning": 72949,
       "costUsd": 19.5324,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 408
     },
     {
@@ -3227,6 +3427,8 @@
       "output": 52452,
       "reasoning": 18415,
       "costUsd": 6.2093,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 96
     },
     {
@@ -3241,6 +3443,8 @@
       "output": 103161,
       "reasoning": 25827,
       "costUsd": 12.6555,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 111
     },
     {
@@ -3255,6 +3459,8 @@
       "output": 9426,
       "reasoning": 2182,
       "costUsd": 0.2977,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 16
     },
     {
@@ -3269,6 +3475,8 @@
       "output": 249260,
       "reasoning": 98770,
       "costUsd": 17.7382,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 827
     },
     {
@@ -3283,6 +3491,8 @@
       "output": 351508,
       "reasoning": 0,
       "costUsd": 11.8155,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 285
     },
     {
@@ -3297,13 +3507,15 @@
       "output": 50288,
       "reasoning": 0,
       "costUsd": 1.3414,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 50
     },
     {
       "date": "2026-12-04",
       "agent": "antigravity",
       "model": "unknown",
-      "provider": "google",
+      "provider": "unknown",
       "total": 519656,
       "input": 6167,
       "cacheRead": 507802,
@@ -3311,6 +3523,8 @@
       "output": 5687,
       "reasoning": 0,
       "costUsd": null,
+      "unpricedTokens": 519656,
+      "unpricedEvents": 1,
       "events": 1
     },
     {
@@ -3325,6 +3539,8 @@
       "output": 183,
       "reasoning": 0,
       "costUsd": 0.023,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 1
     },
     {
@@ -3339,6 +3555,8 @@
       "output": 167347,
       "reasoning": 83581,
       "costUsd": 47.4631,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 679
     },
     {
@@ -3353,6 +3571,8 @@
       "output": 299164,
       "reasoning": 0,
       "costUsd": 8.7876,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 114
     },
     {
@@ -3367,6 +3587,8 @@
       "output": 123249,
       "reasoning": 0,
       "costUsd": 15.5181,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 55
     },
     {
@@ -3381,6 +3603,8 @@
       "output": 11988,
       "reasoning": 0,
       "costUsd": 2.5629,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 24
     },
     {
@@ -3395,13 +3619,15 @@
       "output": 42874,
       "reasoning": 0,
       "costUsd": 1.2831,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 53
     },
     {
       "date": "2026-12-05",
       "agent": "antigravity",
       "model": "unknown",
-      "provider": "google",
+      "provider": "unknown",
       "total": 1044486,
       "input": 13858,
       "cacheRead": 1020551,
@@ -3409,6 +3635,8 @@
       "output": 10077,
       "reasoning": 0,
       "costUsd": null,
+      "unpricedTokens": 1044486,
+      "unpricedEvents": 2,
       "events": 2
     },
     {
@@ -3423,6 +3651,8 @@
       "output": 159605,
       "reasoning": 44816,
       "costUsd": 26.7641,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 657
     },
     {
@@ -3437,6 +3667,8 @@
       "output": 185566,
       "reasoning": 0,
       "costUsd": 14.4613,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 234
     },
     {
@@ -3451,6 +3683,8 @@
       "output": 144933,
       "reasoning": 0,
       "costUsd": 4.5669,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 183
     },
     {
@@ -3458,13 +3692,15 @@
       "agent": "codex",
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "total": 203679324,
-      "input": 1941226,
-      "cacheRead": 201467264,
+      "total": 42173922,
+      "input": 780721,
+      "cacheRead": 41319808,
       "cacheWrite": 0,
-      "output": 270834,
-      "reasoning": 130399,
-      "costUsd": 48.8437,
+      "output": 73393,
+      "reasoning": 17491,
+      "costUsd": 9.1446,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 287
     },
     {
@@ -3479,6 +3715,8 @@
       "output": 189096,
       "reasoning": 0,
       "costUsd": 5.4566,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 254
     },
     {
@@ -3493,6 +3731,8 @@
       "output": 41729,
       "reasoning": 0,
       "costUsd": 2.2776,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 31
     },
     {
@@ -3507,6 +3747,8 @@
       "output": 129236,
       "reasoning": 41843,
       "costUsd": 11.9242,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 552
     },
     {
@@ -3521,6 +3763,8 @@
       "output": 120240,
       "reasoning": 27735,
       "costUsd": 21.3504,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 419
     },
     {
@@ -3534,7 +3778,9 @@
       "cacheWrite": 0,
       "output": 68295,
       "reasoning": 0,
-      "costUsd": 3.0535,
+      "costUsd": 1.9357,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 119
     },
     {
@@ -3549,6 +3795,8 @@
       "output": 44192,
       "reasoning": 0,
       "costUsd": 0.1884,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 199
     },
     {
@@ -3563,6 +3811,8 @@
       "output": 59016,
       "reasoning": 0,
       "costUsd": 3.2385,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 62
     },
     {
@@ -3577,6 +3827,8 @@
       "output": 147573,
       "reasoning": 33357,
       "costUsd": 21.7374,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 464
     },
     {
@@ -3591,6 +3843,8 @@
       "output": 1877,
       "reasoning": 0,
       "costUsd": 0.5176,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 4
     },
     {
@@ -3605,6 +3859,8 @@
       "output": 396,
       "reasoning": 0,
       "costUsd": 0.0068,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 4
     },
     {
@@ -3619,6 +3875,8 @@
       "output": 81382,
       "reasoning": 21364,
       "costUsd": 14.0848,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 393
     },
     {
@@ -3633,6 +3891,8 @@
       "output": 177757,
       "reasoning": 0,
       "costUsd": 6.0146,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 76
     },
     {
@@ -3647,6 +3907,8 @@
       "output": 144757,
       "reasoning": 0,
       "costUsd": 2.6064,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 155
     },
     {
@@ -3661,6 +3923,8 @@
       "output": 322,
       "reasoning": 0,
       "costUsd": 0.0031,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 1
     },
     {
@@ -3675,6 +3939,8 @@
       "output": 116683,
       "reasoning": 6886,
       "costUsd": 45.9515,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 587
     },
     {
@@ -3688,7 +3954,9 @@
       "cacheWrite": 0,
       "output": 654753,
       "reasoning": 0,
-      "costUsd": 13.2753,
+      "costUsd": 9.271,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 475
     },
     {
@@ -3703,6 +3971,8 @@
       "output": 63958,
       "reasoning": 0,
       "costUsd": 0.1635,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 110
     },
     {
@@ -3717,6 +3987,8 @@
       "output": 14336,
       "reasoning": 2302,
       "costUsd": 0.5031,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 40
     },
     {
@@ -3724,13 +3996,15 @@
       "agent": "codex",
       "model": "gpt-6.3-astra",
       "provider": "openai",
-      "total": 91358620,
-      "input": 1353447,
-      "cacheRead": 89715328,
+      "total": 70804584,
+      "input": 1048633,
+      "cacheRead": 69559424,
       "cacheWrite": 0,
-      "output": 289845,
-      "reasoning": 17006,
-      "costUsd": 71.9486,
+      "output": 196527,
+      "reasoning": 10924,
+      "costUsd": 44.0739,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 618
     },
     {
@@ -3744,7 +4018,9 @@
       "cacheWrite": 0,
       "output": 188175,
       "reasoning": 0,
-      "costUsd": 9.3668,
+      "costUsd": 7.0433,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 110
     },
     {
@@ -3759,13 +4035,15 @@
       "output": 448248,
       "reasoning": 0,
       "costUsd": 15.5668,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 156
     },
     {
       "date": "2026-12-13",
       "agent": "antigravity",
       "model": "unknown",
-      "provider": "google",
+      "provider": "unknown",
       "total": 525145,
       "input": 17939,
       "cacheRead": 501887,
@@ -3773,6 +4051,8 @@
       "output": 5319,
       "reasoning": 0,
       "costUsd": null,
+      "unpricedTokens": 525145,
+      "unpricedEvents": 1,
       "events": 1
     },
     {
@@ -3787,6 +4067,8 @@
       "output": 28971,
       "reasoning": 0,
       "costUsd": 0.5786,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 65
     },
     {
@@ -3801,6 +4083,8 @@
       "output": 41775,
       "reasoning": 2770,
       "costUsd": 12.247,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 164
     },
     {
@@ -3815,6 +4099,8 @@
       "output": 23820,
       "reasoning": 752,
       "costUsd": 12.854,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 152
     },
     {
@@ -3828,7 +4114,9 @@
       "cacheWrite": 0,
       "output": 93985,
       "reasoning": 0,
-      "costUsd": 0.143,
+      "costUsd": 0.286,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 132
     },
     {
@@ -3843,6 +4131,8 @@
       "output": 153105,
       "reasoning": 0,
       "costUsd": 4.2873,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 49
     },
     {
@@ -3857,6 +4147,8 @@
       "output": 382875,
       "reasoning": 0,
       "costUsd": 12.4789,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 159
     },
     {
@@ -3871,6 +4163,8 @@
       "output": 388,
       "reasoning": 0,
       "costUsd": 0.3283,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 3
     },
     {
@@ -3878,13 +4172,15 @@
       "agent": "codex",
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "total": 142410075,
-      "input": 1954624,
-      "cacheRead": 140311286,
+      "total": 66373214,
+      "input": 1376564,
+      "cacheRead": 64936846,
       "cacheWrite": 0,
-      "output": 144165,
-      "reasoning": 25785,
-      "costUsd": 35.5857,
+      "output": 59804,
+      "reasoning": 13903,
+      "costUsd": 16.9331,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 233
     },
     {
@@ -3899,6 +4195,8 @@
       "output": 353163,
       "reasoning": 0,
       "costUsd": 16.2583,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 171
     },
     {
@@ -3913,6 +4211,8 @@
       "output": 49307,
       "reasoning": 1024,
       "costUsd": 15.923,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 308
     },
     {
@@ -3927,6 +4227,8 @@
       "output": 51292,
       "reasoning": 0,
       "costUsd": 1.0173,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 28
     },
     {
@@ -3941,6 +4243,8 @@
       "output": 30977,
       "reasoning": 0,
       "costUsd": 0.6108,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 34
     },
     {
@@ -3955,6 +4259,8 @@
       "output": 38609,
       "reasoning": 3992,
       "costUsd": 14.0317,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 236
     },
     {
@@ -3962,28 +4268,32 @@
       "agent": "antigravity",
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "total": 12039597,
-      "input": 2024927,
-      "cacheRead": 9848854,
+      "total": 17868462,
+      "input": 2436015,
+      "cacheRead": 15193460,
       "cacheWrite": 0,
-      "output": 165816,
+      "output": 238987,
       "reasoning": 0,
-      "costUsd": 10.0394,
-      "events": 93
+      "costUsd": 13.1719,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
+      "events": 108
     },
     {
       "date": "2026-12-19",
       "agent": "codex",
       "model": "gpt-6.3-astra",
       "provider": "openai",
-      "total": 6530285,
-      "input": 182003,
-      "cacheRead": 6309569,
+      "total": 10374601,
+      "input": 209081,
+      "cacheRead": 10114589,
       "cacheWrite": 0,
-      "output": 38713,
-      "reasoning": 1376,
-      "costUsd": 5.5284,
-      "events": 86
+      "output": 50931,
+      "reasoning": 2153,
+      "costUsd": 7.7557,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
+      "events": 115
     },
     {
       "date": "2026-12-19",
@@ -3997,13 +4307,15 @@
       "output": 57529,
       "reasoning": 0,
       "costUsd": 1.4523,
+      "unpricedTokens": 0,
+      "unpricedEvents": 0,
       "events": 41
     },
     {
       "date": "2026-12-19",
       "agent": "antigravity",
       "model": "unknown",
-      "provider": "google",
+      "provider": "unknown",
       "total": 531414,
       "input": 25370,
       "cacheRead": 502479,
@@ -4011,6 +4323,8 @@
       "output": 3565,
       "reasoning": 0,
       "costUsd": null,
+      "unpricedTokens": 531414,
+      "unpricedEvents": 1,
       "events": 1
     }
   ]
