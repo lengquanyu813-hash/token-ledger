@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-18T13:01:35.234Z",
+  "generatedAt": "2026-12-19T07:52:09.903Z",
   "timezone": "Asia/Shanghai",
   "summary": {
-    "totalTokens": 2983005086,
-    "inputTokens": 74548548,
-    "cacheReadTokens": 2897210153,
+    "totalTokens": 3028758930,
+    "inputTokens": 76187875,
+    "cacheReadTokens": 2941272996,
     "cacheWriteTokens": 0,
-    "outputTokens": 11246385,
-    "reasoningTokens": 1613233,
-    "estimatedCostUsd": 908.943,
-    "totalEvents": 17502,
-    "activeDays": 84,
+    "outputTokens": 11298059,
+    "reasoningTokens": 1615730,
+    "estimatedCostUsd": 923.9771,
+    "totalEvents": 17634,
+    "activeDays": 85,
     "firstDate": "2026-05-25",
-    "lastDate": "2026-12-18"
+    "lastDate": "2026-12-19"
   },
   "agents": [
     {
@@ -24,16 +24,16 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 2310547071,
-      "inputTokens": 42306719,
-      "cacheReadTokens": 2263075242,
+      "totalTokens": 2344871992,
+      "inputTokens": 43781951,
+      "cacheReadTokens": 2295908398,
       "cacheWriteTokens": 0,
-      "outputTokens": 5165110,
-      "reasoningTokens": 1613233,
-      "estimatedCostUsd": 739.0903,
-      "events": 11968,
+      "outputTokens": 5181643,
+      "reasoningTokens": 1615730,
+      "estimatedCostUsd": 751.8059,
+      "events": 12058,
       "firstDate": "2026-05-28",
-      "lastDate": "2026-12-18"
+      "lastDate": "2026-12-19"
     },
     {
       "id": "antigravity",
@@ -43,14 +43,14 @@
       "sources": [
         "local-log"
       ],
-      "totalTokens": 286591010,
-      "inputTokens": 24005797,
-      "cacheReadTokens": 259326655,
+      "totalTokens": 298019933,
+      "inputTokens": 24169892,
+      "cacheReadTokens": 270556342,
       "cacheWriteTokens": 0,
-      "outputTokens": 3258558,
+      "outputTokens": 3293699,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 128.9507,
-      "events": 2205,
+      "estimatedCostUsd": 131.2692,
+      "events": 2247,
       "firstDate": "2026-12-04",
       "lastDate": "2026-12-18"
     },
@@ -97,14 +97,14 @@
     {
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "totalTokens": 1524132957,
-      "inputTokens": 20887764,
-      "cacheReadTokens": 1500864981,
+      "totalTokens": 1558457878,
+      "inputTokens": 22362996,
+      "cacheReadTokens": 1533698137,
       "cacheWriteTokens": 0,
-      "outputTokens": 2380212,
-      "reasoningTokens": 802829,
-      "estimatedCostUsd": 328.3061,
-      "events": 6003
+      "outputTokens": 2396745,
+      "reasoningTokens": 805326,
+      "estimatedCostUsd": 341.0217,
+      "events": 6093
     },
     {
       "model": "gpt-6.1-sol",
@@ -145,14 +145,14 @@
     {
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "totalTokens": 104813195,
-      "inputTokens": 5146799,
-      "cacheReadTokens": 98165903,
+      "totalTokens": 115040215,
+      "inputTokens": 5210523,
+      "cacheReadTokens": 108314544,
       "cacheWriteTokens": 0,
-      "outputTokens": 1500493,
+      "outputTokens": 1515148,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 52.6727,
-      "events": 590
+      "estimatedCostUsd": 54.606,
+      "events": 611
     },
     {
       "model": "qwen4-max",
@@ -205,14 +205,14 @@
     {
       "model": "gemini-4-hydrogen-tiered-high",
       "provider": "google",
-      "totalTokens": 42984765,
-      "inputTokens": 5821063,
-      "cacheReadTokens": 36552292,
+      "totalTokens": 44186668,
+      "inputTokens": 5921434,
+      "cacheReadTokens": 37633338,
       "cacheWriteTokens": 0,
-      "outputTokens": 611410,
+      "outputTokens": 631896,
       "reasoningTokens": 0,
-      "estimatedCostUsd": 16.0586,
-      "events": 773
+      "estimatedCostUsd": 16.4439,
+      "events": 794
     },
     {
       "model": "gpt-5.6-sol",
@@ -2153,28 +2153,48 @@
     },
     {
       "date": "2026-12-18",
-      "totalTokens": 203419974,
-      "inputTokens": 3254256,
-      "cacheReadTokens": 199577939,
+      "totalTokens": 223054424,
+      "inputTokens": 4126789,
+      "cacheReadTokens": 218298731,
       "cacheWriteTokens": 0,
-      "outputTokens": 587779,
-      "reasoningTokens": 25949,
-      "estimatedCostUsd": 62.6548,
-      "events": 709,
+      "outputTokens": 628904,
+      "reasoningTokens": 26809,
+      "estimatedCostUsd": 69.3951,
+      "events": 774,
       "byAgent": {
         "antigravity": {
-          "total": 40649127,
-          "input": 1673342,
-          "cacheRead": 38575494,
+          "total": 52078050,
+          "input": 1837437,
+          "cacheRead": 49805181,
           "cacheWrite": 0,
-          "output": 400291
+          "output": 435432
         },
         "codex": {
-          "total": 162770847,
-          "input": 1580914,
-          "cacheRead": 161002445,
+          "total": 170976374,
+          "input": 2289352,
+          "cacheRead": 168493550,
           "cacheWrite": 0,
-          "output": 187488
+          "output": 193472
+        }
+      }
+    },
+    {
+      "date": "2026-12-19",
+      "totalTokens": 26119394,
+      "inputTokens": 766794,
+      "cacheReadTokens": 25342051,
+      "cacheWriteTokens": 0,
+      "outputTokens": 10549,
+      "reasoningTokens": 1637,
+      "estimatedCostUsd": 8.2938,
+      "events": 67,
+      "byAgent": {
+        "codex": {
+          "total": 26119394,
+          "input": 766794,
+          "cacheRead": 25342051,
+          "cacheWrite": 0,
+          "output": 10549
         }
       }
     }
@@ -3851,28 +3871,28 @@
       "agent": "codex",
       "model": "gpt-6.2-sol",
       "provider": "openai",
-      "total": 134204548,
-      "input": 1246186,
-      "cacheRead": 132820181,
+      "total": 142410075,
+      "input": 1954624,
+      "cacheRead": 140311286,
       "cacheWrite": 0,
-      "output": 138181,
-      "reasoning": 24925,
-      "costUsd": 31.164,
-      "events": 210
+      "output": 144165,
+      "reasoning": 25785,
+      "costUsd": 35.5857,
+      "events": 233
     },
     {
       "date": "2026-12-18",
       "agent": "antigravity",
       "model": "gemini-4-neon-high",
       "provider": "google",
-      "total": 36073434,
-      "input": 1363914,
-      "cacheRead": 34371012,
+      "total": 46300454,
+      "input": 1427638,
+      "cacheRead": 44519653,
       "cacheWrite": 0,
-      "output": 338508,
+      "output": 353163,
       "reasoning": 0,
-      "costUsd": 14.325,
-      "events": 150
+      "costUsd": 16.2583,
+      "events": 171
     },
     {
       "date": "2026-12-18",
@@ -3907,14 +3927,28 @@
       "agent": "antigravity",
       "model": "gemini-4-hydrogen-tiered-high",
       "provider": "google",
-      "total": 561058,
-      "input": 74096,
-      "cacheRead": 476471,
+      "total": 1762961,
+      "input": 174467,
+      "cacheRead": 1557517,
       "cacheWrite": 0,
-      "output": 10491,
+      "output": 30977,
       "reasoning": 0,
-      "costUsd": 0.2256,
-      "events": 13
+      "costUsd": 0.6108,
+      "events": 34
+    },
+    {
+      "date": "2026-12-19",
+      "agent": "codex",
+      "model": "gpt-6.2-sol",
+      "provider": "openai",
+      "total": 26119394,
+      "input": 766794,
+      "cacheRead": 25342051,
+      "cacheWrite": 0,
+      "output": 10549,
+      "reasoning": 1637,
+      "costUsd": 8.2938,
+      "events": 67
     }
   ]
 }
