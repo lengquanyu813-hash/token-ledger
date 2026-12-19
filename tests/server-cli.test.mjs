@@ -82,6 +82,10 @@ describe('Local HTTP management server & CLI', () => {
       ).json();
       assert.equal(pPut.ok, true);
 
+      const pRecalc = await (await fetch(`${base}/api/pricing/recalc`, { method: 'POST' })).json();
+      assert.equal(pRecalc.ok, true);
+      assert.equal(typeof pRecalc.recalc.totalScanned, 'number');
+
       const okEv = await (
         await fetch(`${base}/api/events`, {
           method: 'POST',

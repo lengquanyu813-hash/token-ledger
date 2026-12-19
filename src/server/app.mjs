@@ -176,6 +176,18 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
         return;
       }
 
+      if (method === 'POST' && pathname === '/api/pricing/recalc') {
+        const customPath = getCustomPricingPath(db.dbPath);
+        const refreshed = loadPricing(undefined, customPath);
+        pricing.models = refreshed.models;
+        pricing.updatedAt = refreshed.updatedAt;
+        pricing.fxCnyPerUsd = refreshed.fxCnyPerUsd;
+        const recalc = db.recalculateCosts(pricing);
+        const exported = writeStatsSnapshot(db, config);
+        sendJson(res, 200, { ok: true, recalc, exportPath: exported.outPath });
+        return;
+      }
+
       // Also serve live privacy-sanitized stats.json at /stats.json for easy ?mode=static preview
       if (method === 'GET' && pathname === '/stats.json') {
         const stats = buildStatsSnapshot(db, config, { includeHidden: false });
@@ -227,6 +239,7 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
           }
           const occurredAt = item.occurred_at || new Date().toISOString();
           const model = item.model || 'unknown';
+          const provider = item.provider || 'custom';
           prepared.push({
             event_key: item.event_key || `ingest:${crypto.randomUUID()}`,
             occurred_at: occurredAt,
@@ -234,13 +247,13 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
             agent: item.agent.trim(),
             agent_display_name: item.agent_display_name || config.agents?.[item.agent]?.displayName || item.agent.trim(),
             source: 'api-ingest',
-            provider: item.provider || 'custom',
+            provider,
             model,
             ...norm,
             estimated_cost_usd:
               item.estimated_cost_usd !== undefined
                 ? item.estimated_cost_usd
-                : estimateCostUsd(model, norm, pricing),
+                : estimateCostUsd(model, norm, pricing, occurredAt, { provider }),
             note: item.note ?? null,
           });
         }
@@ -270,20 +283,25 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
           return;
         }
         const occurredAt = body.occurred_at || (body.local_date ? `${body.local_date}T12:00:00Z` : new Date().toISOString());
+        const isDateOnly = !body.occurred_at && Boolean(body.local_date);
         const model = body.model || 'unknown';
+        const provider = body.provider || 'custom';
         const row = db.createManualEvent(
           {
             occurred_at: occurredAt,
             local_date: body.local_date || toLocalDate(occurredAt, timezone),
             agent: body.agent.trim(),
             agent_display_name: body.agent_display_name || body.agent.trim(),
-            provider: body.provider || 'custom',
+            provider,
             model,
             ...norm,
             estimated_cost_usd:
               body.estimated_cost_usd !== undefined && body.estimated_cost_usd !== null && body.estimated_cost_usd !== ''
                 ? Number(body.estimated_cost_usd)
-                : estimateCostUsd(model, norm, pricing),
+                : estimateCostUsd(model, norm, pricing, isDateOnly ? null : occurredAt, {
+                    provider,
+                    skipLongContext: true,
+                  }),
             note: body.note ?? null,
           },
           timezone
@@ -298,7 +316,7 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
         const id = Number(manualMatch[1]);
         if (method === 'PUT') {
           const body = await readJsonBody(req);
-          const updated = db.updateManualEvent(id, body, timezone);
+          const updated = db.updateManualEvent(id, body, timezone, pricing);
           if (!updated) {
             sendJson(res, 404, { error: 'Manual event not found' });
             return;
@@ -328,6 +346,7 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
         const resImport = importRecords(db, parsed.records, {
           format: parsed.format,
           strategy: body.strategy || 'skip-overlap',
+          mode: body.mode === 'inclusive-input' ? 'inclusive-input' : 'disjoint',
           fileName: body.fileName || null,
           pricing,
           timezone,

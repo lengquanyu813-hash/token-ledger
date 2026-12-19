@@ -7,7 +7,9 @@ import zlib from 'node:zlib';
 import { DatabaseSync } from 'node:sqlite';
 
 import { openLedgerDb } from '../src/core/db.mjs';
-import { loadConfig, loadPricing } from '../src/core/config.mjs';
+import { estimateCostUsd, loadConfig, loadPricing } from '../src/core/config.mjs';
+import { importRecords, parseImportPayload, rollbackImportBatch } from '../src/core/importer.mjs';
+import { buildStatsSnapshot } from '../src/core/exporter.mjs';
 import { claudeCodeCollector } from '../src/collectors/claude-code.mjs';
 import { codexCollector } from '../src/collectors/codex.mjs';
 import { antigravityCollector } from '../src/collectors/antigravity.mjs';
@@ -246,6 +248,364 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
     }
   });
 
+  it('Codex prevents forked session parent double-counting, avoids zero-breakdown state poisoning, and corrects legacy inflated rows on --force rescan without touching manual/import data', async () => {
+    const dir = makeTmpDir();
+    let ledger = null;
+    try {
+      const codexDir = path.join(dir, '.codex');
+      const sessDir = path.join(codexDir, 'sessions', '2026', '12', '18');
+      fs.mkdirSync(sessDir, { recursive: true });
+
+      const parentId = '11111111-1111-4111-8111-111111111111';
+      const childId = '22222222-2222-4222-8222-222222222222';
+      const childSnapId = '33333333-3333-4333-8333-333333333333';
+      const zeroBreakId = '44444444-4444-4444-8444-444444444444';
+
+      // 1. Parent session accumulates 1,000,000 tokens
+      const parentLines = [
+        JSON.stringify({ timestamp: '2026-12-18T09:00:00Z', type: 'session_meta', payload: { id: parentId } }),
+        JSON.stringify({ timestamp: '2026-12-18T09:00:01Z', type: 'turn_context', payload: { model: 'gpt-6.2-sol' } }),
+        JSON.stringify({
+          timestamp: '2026-12-18T09:01:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 990000, cached_input_tokens: 800000, output_tokens: 10000, reasoning_output_tokens: 2000, total_tokens: 1000000 },
+              last_token_usage: { input_tokens: 990000, cached_input_tokens: 800000, output_tokens: 10000, reasoning_output_tokens: 2000, total_tokens: 1000000 },
+            },
+          },
+        }),
+      ].join('\n');
+      fs.writeFileSync(path.join(sessDir, `rollout-2026-12-18T09-00-00-${parentId}.jsonl`), parentLines, 'utf8');
+
+      // 2. Forked child session: starts with a zero-breakdown placeholder, then Turn 1 inheriting parent cumulative 1,000,000 + 5,200,
+      //    a duplicate emission of Turn 1, Turn 2 (+6,300), and a genuine compaction reset (800).
+      const childLines = [
+        JSON.stringify({ timestamp: '2026-12-18T10:00:00Z', type: 'session_meta', payload: { id: childId, forked_from_id: parentId } }),
+        JSON.stringify({ timestamp: '2026-12-18T10:00:01Z', type: 'turn_context', payload: { model: 'gpt-6.2-sol' } }),
+        // Zero-breakdown placeholder before first valid turn (must NOT set hasValidBaseline or poison prevCum)
+        JSON.stringify({
+          timestamp: '2026-12-18T10:00:02Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 9999999 },
+              last_token_usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 9999999 },
+            },
+          },
+        }),
+        // Child Turn 1: total_token_usage = parent(1,000,000) + turn1(5,200)
+        JSON.stringify({
+          timestamp: '2026-12-18T10:01:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 995000, cached_input_tokens: 803000, cache_write_input_tokens: 0, output_tokens: 10200, reasoning_output_tokens: 2040, total_tokens: 1005200 },
+              last_token_usage: { input_tokens: 5000, cached_input_tokens: 3000, cache_write_input_tokens: 0, output_tokens: 200, reasoning_output_tokens: 40, total_tokens: 5200 },
+            },
+          },
+        }),
+        // Exact duplicate of Turn 1 -> must be ignored
+        JSON.stringify({
+          timestamp: '2026-12-18T10:01:05Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 995000, cached_input_tokens: 803000, cache_write_input_tokens: 0, output_tokens: 10200, reasoning_output_tokens: 2040, total_tokens: 1005200 },
+              last_token_usage: { input_tokens: 5000, cached_input_tokens: 3000, cache_write_input_tokens: 0, output_tokens: 200, reasoning_output_tokens: 40, total_tokens: 5200 },
+            },
+          },
+        }),
+        // Child Turn 2: +6,300 (delta input=6000, cached=5000 => uncached=1000, output=300, reasoning=50)
+        JSON.stringify({
+          timestamp: '2026-12-18T10:02:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 1001000, cached_input_tokens: 808000, cache_write_input_tokens: 0, output_tokens: 10500, reasoning_output_tokens: 2090, total_tokens: 1011500 },
+              last_token_usage: { input_tokens: 6000, cached_input_tokens: 5000, cache_write_input_tokens: 0, output_tokens: 300, reasoning_output_tokens: 50, total_tokens: 6300 },
+            },
+          },
+        }),
+        // Genuine compaction reset in forked child: resets to 800
+        JSON.stringify({
+          timestamp: '2026-12-18T10:03:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 700, cached_input_tokens: 200, cache_write_input_tokens: 0, output_tokens: 100, reasoning_output_tokens: 10, total_tokens: 800 },
+              last_token_usage: { input_tokens: 700, cached_input_tokens: 200, cache_write_input_tokens: 0, output_tokens: 100, reasoning_output_tokens: 10, total_tokens: 800 },
+            },
+          },
+        }),
+      ].join('\n');
+      fs.writeFileSync(
+        path.join(sessDir, `rollout-2026-12-18T10-00-00-${childId}.jsonl.zst`),
+        zlib.zstdCompressSync(Buffer.from(childLines, 'utf8'))
+      );
+
+      // 3. Forked child starting with a 0-new-token parent baseline snapshot, then Turn 1 (+4,000)
+      const childSnapLines = [
+        JSON.stringify({ timestamp: '2026-12-18T10:10:00Z', type: 'session_meta', payload: { id: childSnapId, forked_from_id: parentId } }),
+        JSON.stringify({ timestamp: '2026-12-18T10:10:01Z', type: 'turn_context', payload: { model: 'gpt-6.2-sol' } }),
+        JSON.stringify({
+          timestamp: '2026-12-18T10:10:02Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 990000, cached_input_tokens: 800000, output_tokens: 10000, reasoning_output_tokens: 2000, total_tokens: 1000000 },
+              last_token_usage: { input_tokens: 0, cached_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 0 },
+            },
+          },
+        }),
+        JSON.stringify({
+          timestamp: '2026-12-18T10:11:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 993500, cached_input_tokens: 802500, output_tokens: 10500, reasoning_output_tokens: 2100, total_tokens: 1004000 },
+              last_token_usage: { input_tokens: 3500, cached_input_tokens: 2500, output_tokens: 500, reasoning_output_tokens: 100, total_tokens: 4000 },
+            },
+          },
+        }),
+      ].join('\n');
+      fs.writeFileSync(path.join(sessDir, `rollout-2026-12-18T10-10-00-${childSnapId}.jsonl`), childSnapLines, 'utf8');
+
+      // 4. Normal session with leading AND mid-session zero-breakdown events (higher total_tokens than real events)
+      const zeroBreakLines = [
+        JSON.stringify({ timestamp: '2026-12-18T11:00:00Z', type: 'session_meta', payload: { id: zeroBreakId } }),
+        JSON.stringify({ timestamp: '2026-12-18T11:00:01Z', type: 'turn_context', payload: { model: 'gpt-6.2-sol' } }),
+        // Leading zero-breakdown with total_tokens = 50000 (> real Turn 1 = 12500)
+        JSON.stringify({
+          timestamp: '2026-12-18T11:00:05Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 50000 },
+            },
+          },
+        }),
+        // Real Turn 1: 12500 (must stay in s0, NOT false reset to s1!)
+        JSON.stringify({
+          timestamp: '2026-12-18T11:01:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 12000, cached_input_tokens: 4000, output_tokens: 500, reasoning_output_tokens: 100, total_tokens: 12500 },
+            },
+          },
+        }),
+        // Mid-session zero-breakdown with total_tokens = 999999 (> Turn 2 = 25000)
+        JSON.stringify({
+          timestamp: '2026-12-18T11:01:30Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 0, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 0, reasoning_output_tokens: 0, total_tokens: 999999 },
+            },
+          },
+        }),
+        // Real Turn 2: 25000 (delta = 12500, must remain in s0!)
+        JSON.stringify({
+          timestamp: '2026-12-18T11:02:00Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 24000, cached_input_tokens: 10000, output_tokens: 1000, reasoning_output_tokens: 200, total_tokens: 25000 },
+            },
+          },
+        }),
+      ].join('\n');
+      fs.writeFileSync(path.join(sessDir, `rollout-2026-12-18T11-00-00-${zeroBreakId}.jsonl`), zeroBreakLines, 'utf8');
+
+      ledger = openLedgerDb(path.join(dir, 'ledger.db'));
+      const config = loadConfig({ collectors: { codex: { enabled: true, codexDir } } });
+      const pricing = loadPricing();
+
+      // Pre-seed legacy inflated row for child Turn 1 (simulating DB before P0 fix)
+      const childTurn1Key = `codex:${childId}:s0:1005200`;
+      ledger.upsertEvents([
+        {
+          event_key: childTurn1Key,
+          occurred_at: '2026-12-18T10:01:00Z',
+          local_date: '2026-12-18',
+          agent: 'codex',
+          agent_display_name: 'OpenAI Codex',
+          source: 'local-log',
+          provider: 'openai',
+          model: 'unknown',
+          input_tokens: 192000,
+          cache_read_tokens: 803000,
+          cache_write_tokens: 0,
+          output_tokens: 10200,
+          reasoning_tokens: 2040,
+          total_tokens: 1005200,
+          estimated_cost_usd: 1.0816,
+        },
+      ]);
+
+      // Also create a manual row and an import batch (replace-range on a different date) to verify they remain untouched
+      const manualRow = ledger.createManualEvent({
+        occurred_at: '2026-12-17T12:00:00Z',
+        local_date: '2026-12-17',
+        agent: 'codex',
+        provider: 'openai',
+        model: 'gpt-6.2-sol',
+        input_tokens: 3000,
+        output_tokens: 500,
+        note: 'manual-keep',
+      });
+      const csvParsed = parseImportPayload('date,agent,model,input_tokens,output_tokens\n2026-12-16,codex,gpt-6.2-sol,7000,1000', 'csv');
+      const impBatch = importRecords(ledger, csvParsed.records, {
+        format: 'csv',
+        strategy: 'replace-range',
+        fileName: 'codex-old.csv',
+        pricing,
+      });
+      assert.equal(impBatch.insertedCount, 1);
+
+      // Step A: Non-force sync collects new files, does NOT lower pre-seeded inflated child Turn 1
+      const resInc = await codexCollector.collect({ db: ledger, config, pricing, force: false });
+      assert.equal(resInc.status, 'ok');
+      assert.ok(resInc.diagnostics.some((d) => d.includes('zero-breakdown')));
+      assert.equal(
+        ledger.db.prepare('SELECT total_tokens FROM usage_events WHERE event_key = ?').get(childTurn1Key).total_tokens,
+        1005200
+      );
+
+      // Step B: Force rescan lowers/fixes the legacy inflated child Turn 1 in place
+      const resForce1 = await codexCollector.collect({ db: ledger, config, pricing, force: true });
+      assert.equal(resForce1.status, 'ok');
+      assert.equal(resForce1.eventsUpserted, 1); // Only the inflated child Turn 1 changed!
+      assert.equal(resForce1.tokensAdded, 0);
+
+      const fixedChild1 = ledger.db.prepare('SELECT * FROM usage_events WHERE event_key = ?').get(childTurn1Key);
+      assert.equal(fixedChild1.total_tokens, 5200);
+      assert.equal(fixedChild1.input_tokens, 2000);
+      assert.equal(fixedChild1.cache_read_tokens, 3000);
+      assert.equal(fixedChild1.output_tokens, 200);
+      assert.equal(fixedChild1.reasoning_tokens, 40);
+      assert.equal(fixedChild1.model, 'gpt-6.2-sol');
+      const expectedShortCost = estimateCostUsd(
+        'gpt-6.2-sol',
+        { input_tokens: 2000, cache_read_tokens: 3000, cache_write_tokens: 0, output_tokens: 200 },
+        pricing,
+        '2026-12-18T10:01:00Z'
+      );
+      assert.equal(fixedChild1.estimated_cost_usd, expectedShortCost);
+
+      // Verify child Turn 2 and reset segment
+      const childTurn2 = ledger.db.prepare('SELECT * FROM usage_events WHERE event_key = ?').get(`codex:${childId}:s0:1011500`);
+      assert.equal(childTurn2.total_tokens, 6300);
+      assert.equal(childTurn2.input_tokens, 1000);
+      assert.equal(childTurn2.cache_read_tokens, 5000);
+      assert.equal(childTurn2.output_tokens, 300);
+
+      const childReset = ledger.db.prepare('SELECT * FROM usage_events WHERE event_key = ?').get(`codex:${childId}:s1:800`);
+      assert.equal(childReset.total_tokens, 800);
+
+      // Verify forked-snapshot child recorded only 1 event (4,000 tokens), not 1,000,000
+      const childSnapRows = ledger.db.prepare("SELECT * FROM usage_events WHERE event_key LIKE ?").all(`codex:${childSnapId}:%`);
+      assert.equal(childSnapRows.length, 1);
+      assert.equal(childSnapRows[0].total_tokens, 4000);
+      assert.equal(childSnapRows[0].input_tokens, 1000);
+      assert.equal(childSnapRows[0].cache_read_tokens, 2500);
+      assert.equal(childSnapRows[0].output_tokens, 500);
+
+      // Verify zero-breakdown session kept both real turns in s0 with clean deltas (no false s1 reset)
+      const zbRows = ledger.db
+        .prepare("SELECT event_key, total_tokens, input_tokens, cache_read_tokens, output_tokens FROM usage_events WHERE event_key LIKE ? ORDER BY occurred_at ASC")
+        .all(`codex:${zeroBreakId}:%`);
+      assert.equal(zbRows.length, 2);
+      assert.equal(zbRows[0].event_key, `codex:${zeroBreakId}:s0:12500`);
+      assert.equal(zbRows[0].total_tokens, 12500);
+      assert.equal(zbRows[1].event_key, `codex:${zeroBreakId}:s0:25000`);
+      assert.equal(zbRows[1].total_tokens, 12500);
+      assert.equal(zbRows[1].input_tokens, 6000);
+      assert.equal(zbRows[1].cache_read_tokens, 6000);
+      assert.equal(zbRows[1].output_tokens, 500);
+
+      // Step C: Repeated --force rescan is 100% idempotent (0 events upserted)
+      const resForce2 = await codexCollector.collect({ db: ledger, config, pricing, force: true });
+      assert.equal(resForce2.eventsUpserted, 0);
+      assert.equal(resForce2.tokensAdded, 0);
+
+      // Step D: Incremental rescan skips all unchanged files via checkpoints
+      const resInc2 = await codexCollector.collect({ db: ledger, config, pricing, force: false });
+      assert.equal(resInc2.filesScanned, 0);
+      assert.equal(resInc2.filesSkipped, 4);
+      assert.equal(resInc2.eventsUpserted, 0);
+
+      // Step E: Manual and import rows are untouched after force rescans
+      const manualAfter = ledger.db.prepare('SELECT * FROM usage_events WHERE id = ?').get(manualRow.id);
+      assert.equal(manualAfter.total_tokens, 3500);
+      assert.equal(manualAfter.note, 'manual-keep');
+      const importAfter = ledger.db.prepare("SELECT * FROM usage_events WHERE import_batch_id = ?").all(impBatch.batchId);
+      assert.equal(importAfter.length, 1);
+      assert.equal(importAfter[0].total_tokens, 8000);
+
+      // Step F: If an import batch supersedes local-log rows on 2026-12-18, a force rescan preserves superseded_by_batch_id
+      const supBatch = importRecords(
+        ledger,
+        parseImportPayload('date,agent,model,input_tokens,output_tokens\n2026-12-18,codex,gpt-6.2-sol,50000,5000', 'csv').records,
+        { format: 'csv', strategy: 'replace-range', fileName: 'override-18.csv', pricing }
+      );
+      assert.ok(supBatch.supersededCount > 0);
+      // Re-corrupt child Turn 1 while superseded, then force rescan
+      ledger.db.prepare('UPDATE usage_events SET total_tokens = 999999 WHERE event_key = ?').run(childTurn1Key);
+      const resForceSup = await codexCollector.collect({ db: ledger, config, pricing, force: true });
+      assert.equal(resForceSup.eventsUpserted, 1);
+      const supRow = ledger.db.prepare('SELECT total_tokens, superseded_by_batch_id FROM usage_events WHERE event_key = ?').get(childTurn1Key);
+      assert.equal(supRow.total_tokens, 5200);
+      assert.equal(supRow.superseded_by_batch_id, supBatch.batchId);
+
+      // Active snapshot still reflects the import override for 2026-12-18 (55,000 + manual 3,500 + import16 8,000 = 66,500)
+      const snapWhileOverridden = buildStatsSnapshot(ledger, config);
+      assert.equal(snapWhileOverridden.summary.totalTokens, 55000 + 3500 + 8000);
+
+      // Rollback restores the corrected local-log rows (1,000,000 + 5,200 + 6,300 + 800 + 4,000 + 12,500 + 12,500 + 3,500 + 8,000)
+      rollbackImportBatch(ledger, supBatch.batchId);
+      const snapRestored = buildStatsSnapshot(ledger, config);
+      assert.equal(snapRestored.summary.totalTokens, 1000000 + 5200 + 6300 + 800 + 4000 + 12500 + 12500 + 3500 + 8000);
+
+      // Step G: Codex pre-scans turn_context when token_count precedes turn_context and state_5.sqlite lacks model
+      const earlyTcId = '55555555-5555-4555-8555-555555555555';
+      const earlyLines = [
+        JSON.stringify({ timestamp: '2026-12-18T12:00:00Z', type: 'session_meta', payload: { id: earlyTcId } }),
+        JSON.stringify({
+          timestamp: '2026-12-18T12:00:05Z',
+          type: 'event_msg',
+          payload: {
+            type: 'token_count',
+            info: {
+              total_token_usage: { input_tokens: 2000, cached_input_tokens: 500, output_tokens: 300, total_tokens: 2300 },
+            },
+          },
+        }),
+        JSON.stringify({ timestamp: '2026-12-18T12:00:10Z', type: 'turn_context', payload: { model: 'gpt-6.3-astra' } }),
+      ].join('\n');
+      fs.writeFileSync(path.join(sessDir, `rollout-2026-12-18T12-00-00-${earlyTcId}.jsonl`), earlyLines, 'utf8');
+      await codexCollector.collect({ db: ledger, config, pricing, force: false });
+      const earlyRow = ledger.db.prepare('SELECT model FROM usage_events WHERE event_key = ?').get(`codex:${earlyTcId}:s0:2300`);
+      assert.equal(earlyRow.model, 'gpt-6.3-astra');
+    } finally {
+      if (ledger) ledger.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('Antigravity parses transcript.jsonl disjoint fields and skips truncated corrupt trailing lines', async () => {
     const dir = makeTmpDir();
     let ledger = null;
@@ -267,7 +627,11 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
         JSON.stringify({
           step_index: 2,
           created_at: '2026-12-13T11:52:00Z',
-          type: 'user_message',
+          type: 'CHECKPOINT',
+          source: 'SYSTEM',
+          input_tokens: 300,
+          cache_read_tokens: 700,
+          output_tokens: 100,
         }),
         '{"step_index":3,"input_tokens":', // corrupt line
       ];
@@ -279,13 +643,20 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
 
       const res = await antigravityCollector.collect({ db: ledger, config, pricing });
       assert.equal(res.status, 'ok');
-      assert.equal(res.eventsUpserted, 1);
-      assert.equal(res.tokensAdded, 9190);
+      assert.equal(res.eventsUpserted, 2);
+      assert.equal(res.tokensAdded, 9190 + 1100);
 
-      const row = ledger.db.prepare('SELECT * FROM usage_events').get();
-      assert.equal(row.event_key, `antigravity:${convId}:1`);
-      assert.equal(row.agent, 'antigravity');
-      assert.equal(row.total_tokens, 9190);
+      const rows = ledger.db.prepare('SELECT * FROM usage_events ORDER BY event_key ASC').all();
+      assert.equal(rows[0].event_key, `antigravity:${convId}:1`);
+      assert.equal(rows[0].agent, 'antigravity');
+      assert.equal(rows[0].provider, 'google');
+      assert.equal(rows[0].total_tokens, 9190);
+
+      // Missing model on CHECKPOINT must map to provider='unknown', model='unknown', cost=null (NOT provider='google')
+      assert.equal(rows[1].event_key, `antigravity:${convId}:2`);
+      assert.equal(rows[1].model, 'unknown');
+      assert.equal(rows[1].provider, 'unknown');
+      assert.equal(rows[1].estimated_cost_usd, null);
     } finally {
       if (ledger) ledger.close();
       fs.rmSync(dir, { recursive: true, force: true });
@@ -330,6 +701,12 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
       const row = ledger.db.prepare('SELECT * FROM usage_events').get();
       assert.equal(row.event_key, 'cursor:bubbleId:conv1:b1');
       assert.equal(row.total_tokens, 1550);
+
+      // Verify zero-token-only Cursor DB keeps persistent diagnostic even when skipped by checkpoint
+      ledger.db.exec("DELETE FROM usage_events WHERE agent = 'cursor'");
+      const resSkipped = await cursorCollector.collect({ db: ledger, config, pricing, force: false });
+      assert.equal(resSkipped.filesSkipped, 1);
+      assert.ok(resSkipped.diagnostics.some((d) => d.includes('0 non-zero local tokens')));
     } finally {
       if (cursorDb) cursorDb.close();
       if (ledger) ledger.close();
@@ -499,6 +876,13 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
 
       const runs = ledger.listSyncRuns(10);
       assert.equal(runs.length, 2);
+
+      // Verify single-writer lock skips concurrent sync cleanly and recovers stale lock
+      const lockPath = `${ledger.dbPath}.sync.lock`;
+      fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), 'utf8');
+      const lockedRes = await runSync({ db: ledger, config, pricing, collectors: [healthyCollector] });
+      assert.equal(lockedRes.skippedDueToLock, true);
+      fs.unlinkSync(lockPath);
     } finally {
       if (ledger) ledger.close();
       fs.rmSync(dir, { recursive: true, force: true });

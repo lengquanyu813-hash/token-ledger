@@ -19,10 +19,11 @@ function decompressMultiFrameZstd(buf) {
     idx += 4;
   }
   if (offsets.length === 0) {
-    return zlib.zstdDecompressSync(buf).toString('utf8');
+    return { text: zlib.zstdDecompressSync(buf).toString('utf8'), droppedFrames: 0 };
   }
 
   const chunks = [];
+  let droppedFrames = 0;
   let i = 0;
   while (i < offsets.length) {
     const start = offsets[i];
@@ -42,11 +43,13 @@ function decompressMultiFrameZstd(buf) {
 
     if (decoded !== null) {
       chunks.push(decoded);
+    } else {
+      droppedFrames++;
     }
     i = nextIdx;
   }
 
-  return chunks.join('\n');
+  return { text: chunks.join('\n'), droppedFrames };
 }
 
 function walkSessionFiles(sessionsDir) {
@@ -81,7 +84,7 @@ function readSessionText(filePath) {
   if (filePath.endsWith('.zstd') || filePath.endsWith('.zst')) {
     return decompressMultiFrameZstd(buf);
   }
-  return buf.toString('utf8');
+  return { text: buf.toString('utf8'), droppedFrames: 0 };
 }
 
 export const deepseekHarnessCollector = {
@@ -114,6 +117,7 @@ export const deepseekHarnessCollector = {
     let eventsUpserted = 0;
     let tokensAdded = 0;
     let malformedLines = 0;
+    let droppedFrames = 0;
 
     for (const filePath of files) {
       let stat;
@@ -132,7 +136,9 @@ export const deepseekHarnessCollector = {
       filesScanned++;
       let rawText;
       try {
-        rawText = readSessionText(filePath);
+        const readRes = readSessionText(filePath);
+        rawText = readRes.text;
+        droppedFrames += readRes.droppedFrames || 0;
       } catch {
         malformedLines++;
         continue;
@@ -195,13 +201,13 @@ export const deepseekHarnessCollector = {
             model: currentModel,
             session_hash: sha256Short(`dsh:${sessionId}`),
             ...norm,
-            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt),
+            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt, { provider: currentProvider }),
           });
         }
       }
 
       if (events.length > 0) {
-        const res = db.upsertEvents(events);
+        const res = db.upsertEvents(events, { force });
         eventsUpserted += res.inserted + res.updated;
         tokensAdded += res.tokensAdded;
       }
@@ -212,6 +218,9 @@ export const deepseekHarnessCollector = {
     const diagnostics = [];
     if (malformedLines > 0) {
       diagnostics.push(`Skipped ${malformedLines} malformed/partial DeepSeek Harness line(s)`);
+    }
+    if (droppedFrames > 0) {
+      diagnostics.push(`Skipped ${droppedFrames} unreadable zstd frame(s) in DeepSeek Harness archive(s)`);
     }
 
     return {

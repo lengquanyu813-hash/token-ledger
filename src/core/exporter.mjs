@@ -43,6 +43,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
         SUM(total_tokens) AS total_tokens,
         SUM(COALESCE(estimated_cost_usd, 0)) AS cost_usd,
         SUM(CASE WHEN estimated_cost_usd IS NOT NULL THEN 1 ELSE 0 END) AS priced_events,
+        SUM(CASE WHEN estimated_cost_usd IS NULL THEN total_tokens ELSE 0 END) AS unpriced_tokens,
+        SUM(CASE WHEN estimated_cost_usd IS NULL THEN 1 ELSE 0 END) AS unpriced_events,
         COUNT(*) AS events
       FROM usage_events
       WHERE superseded_by_batch_id IS NULL
@@ -60,6 +62,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     reasoningTokens: 0,
     estimatedCostUsd: 0,
     pricedEvents: 0,
+    unpricedTokens: 0,
+    unpricedEvents: 0,
     totalEvents: 0,
     activeDays: 0,
     firstDate: null,
@@ -88,6 +92,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     summary.reasoningTokens += r.reasoning_tokens;
     summary.estimatedCostUsd += r.cost_usd;
     summary.pricedEvents += r.priced_events;
+    summary.unpricedTokens += r.unpriced_tokens;
+    summary.unpricedEvents += r.unpriced_events;
     summary.totalEvents += r.events;
     if (!summary.firstDate || r.local_date < summary.firstDate) summary.firstDate = r.local_date;
     if (!summary.lastDate || r.local_date > summary.lastDate) summary.lastDate = r.local_date;
@@ -109,6 +115,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
         reasoningTokens: 0,
         estimatedCostUsd: 0,
         pricedEvents: 0,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
         events: 0,
         firstDate: r.local_date,
         lastDate: r.local_date,
@@ -124,6 +132,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     a.reasoningTokens += r.reasoning_tokens;
     a.estimatedCostUsd += r.cost_usd;
     a.pricedEvents += r.priced_events;
+    a.unpricedTokens += r.unpriced_tokens;
+    a.unpricedEvents += r.unpriced_events;
     a.events += r.events;
     if (r.local_date < a.firstDate) a.firstDate = r.local_date;
     if (r.local_date > a.lastDate) a.lastDate = r.local_date;
@@ -143,6 +153,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
         reasoningTokens: 0,
         estimatedCostUsd: 0,
         pricedEvents: 0,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
         events: 0,
       };
       modelMap.set(mKey, m);
@@ -155,6 +167,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     m.reasoningTokens += r.reasoning_tokens;
     m.estimatedCostUsd += r.cost_usd;
     m.pricedEvents += r.priced_events;
+    m.unpricedTokens += r.unpriced_tokens;
+    m.unpricedEvents += r.unpriced_events;
     m.events += r.events;
 
     // Daily aggregate
@@ -193,8 +207,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     d.byAgent[r.agent].cacheWrite += r.cache_write_tokens;
     d.byAgent[r.agent].output += r.output_tokens;
 
-    // Daily × Agent × Model aggregate (merges across sources cleanly for browser cross-filtering)
-    const damKey = `${r.local_date}\u0000${r.agent}\u0000${r.model}`;
+    // Daily × Agent × Model × Provider aggregate (merges across sources cleanly for browser cross-filtering)
+    const damKey = `${r.local_date}\u0000${r.agent}\u0000${r.model}\u0000${r.provider}`;
     let dam = dailyAgentModelMap.get(damKey);
     if (!dam) {
       dam = {
@@ -210,6 +224,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
         reasoning: 0,
         costUsd: 0,
         hasCost: false,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
         events: 0,
       };
       dailyAgentModelMap.set(damKey, dam);
@@ -222,6 +238,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     dam.reasoning += r.reasoning_tokens;
     dam.costUsd += r.cost_usd;
     if (r.priced_events > 0) dam.hasCost = true;
+    dam.unpricedTokens += r.unpriced_tokens;
+    dam.unpricedEvents += r.unpriced_events;
     dam.events += r.events;
   }
 
@@ -233,6 +251,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
     outputTokens: summary.outputTokens,
     reasoningTokens: summary.reasoningTokens,
     estimatedCostUsd: summary.pricedEvents > 0 ? roundUsd(summary.estimatedCostUsd) : null,
+    unpricedTokens: summary.unpricedTokens,
+    unpricedEvents: summary.unpricedEvents,
     totalEvents: summary.totalEvents,
     activeDays: dailyMap.size,
     firstDate: summary.firstDate,
@@ -258,6 +278,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
       outputTokens: m.outputTokens,
       reasoningTokens: m.reasoningTokens,
       estimatedCostUsd: m.pricedEvents > 0 ? roundUsd(m.estimatedCostUsd) : null,
+      unpricedTokens: m.unpricedTokens,
+      unpricedEvents: m.unpricedEvents,
       events: m.events,
     }))
     .sort((x, y) => y.totalTokens - x.totalTokens);
@@ -282,6 +304,8 @@ export function buildStatsSnapshot(ledger, config, { includeHidden = false } = {
       output: x.output,
       reasoning: x.reasoning,
       costUsd: x.hasCost ? roundUsd(x.costUsd) : null,
+      unpricedTokens: x.unpricedTokens,
+      unpricedEvents: x.unpricedEvents,
       events: x.events,
     }))
     .sort((x, y) => x.date.localeCompare(y.date) || y.total - x.total);

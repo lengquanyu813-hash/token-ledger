@@ -4,7 +4,8 @@ import { withReadOnlySqliteCopy } from '../core/db.mjs';
 import { normalizeTokens, sha256Short, toLocalDate } from '../core/normalize.mjs';
 
 function inferProvider(model) {
-  const m = String(model || '').toLowerCase();
+  const m = String(model || '').toLowerCase().trim();
+  if (!m || m === 'unknown') return 'unknown';
   if (m.includes('claude')) return 'anthropic';
   if (m.includes('gemini')) return 'google';
   if (m.includes('deepseek')) return 'deepseek';
@@ -52,6 +53,12 @@ export const cursorCollector = {
     const { totalSize, maxMtime } = combinedDbFingerprint(stateDbPath);
     const cp = db.getFileCheckpoint(this.id, stateDbPath);
     if (!force && cp && cp.file_size === totalSize && cp.mtime_ms === maxMtime) {
+      const existingCursorRows = db.db
+        .prepare("SELECT COUNT(*) as c FROM usage_events WHERE agent = 'cursor' AND superseded_by_batch_id IS NULL")
+        .get().c;
+      const diagnostics = existingCursorRows === 0
+        ? ['Cursor state.vscdb unchanged (0 non-zero local tokens recorded; subscription/cloud turns require CSV or manual import)']
+        : [];
       return {
         collector: this.id,
         status: 'ok',
@@ -59,7 +66,7 @@ export const cursorCollector = {
         filesSkipped: 1,
         eventsUpserted: 0,
         tokensAdded: 0,
-        diagnostics: [],
+        diagnostics,
       };
     }
 
@@ -101,6 +108,7 @@ export const cursorCollector = {
         }
 
         const model = obj?.modelInfo?.modelName || 'unknown';
+        const provider = inferProvider(model);
         const occurredAt = obj?.createdAt || new Date(maxMtime).toISOString();
         const keyParts = String(row.key).split(':');
         const convId = keyParts[1] || 'default';
@@ -112,11 +120,11 @@ export const cursorCollector = {
           agent: this.id,
           agent_display_name: displayName,
           source: 'local-log',
-          provider: inferProvider(model),
+          provider,
           model,
           session_hash: sha256Short(`cursor:${convId}`),
           ...norm,
-          estimated_cost_usd: estimateCostUsd(model, norm, pricing),
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt, { provider }),
         });
       }
     });
@@ -124,7 +132,7 @@ export const cursorCollector = {
     let eventsUpserted = 0;
     let tokensAdded = 0;
     if (events.length > 0) {
-      const res = db.upsertEvents(events);
+      const res = db.upsertEvents(events, { force });
       eventsUpserted = res.inserted + res.updated;
       tokensAdded = res.tokensAdded;
     }

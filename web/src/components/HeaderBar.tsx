@@ -41,11 +41,25 @@ export const HeaderBar: React.FC<Props> = ({
   onToggleCurrency,
   theme,
   onToggleTheme,
+  generatedAt,
   syncing,
   onSyncNow,
   onOpenManage,
 }) => {
   const hasActiveFilter = filter.agent !== 'all' || filter.model !== 'all';
+  const formattedUpdated = generatedAt
+    ? (() => {
+        const dt = new Date(generatedAt);
+        if (Number.isNaN(dt.getTime())) return '';
+        return dt.toLocaleString('zh-CN', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+      })()
+    : '';
 
   return (
     <header className="header-bar">
@@ -181,6 +195,11 @@ export const HeaderBar: React.FC<Props> = ({
             </button>
           )}
         </div>
+        {formattedUpdated && (
+          <span className="quiet-stat mono" title={`快照生成时间：${generatedAt}`}>
+            更新于 {formattedUpdated}
+          </span>
+        )}
       </div>
     </header>
   );

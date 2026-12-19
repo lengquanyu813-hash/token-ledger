@@ -24,7 +24,20 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
         <div className="kpi-label">总消耗</div>
         <div className="kpi-value num-display">{formatTokens(summary.totalTokens)}</div>
         <div className="kpi-meta">
-          <span>今日 <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong></span>
+          <span
+            title={
+              summary.latestDayDate
+                ? `${summary.isLatestDayToday ? '今日' : '最近活跃日'} (${summary.latestDayDate})：${formatExact(summary.latestDayTokens)}`
+                : '暂无活跃记录'
+            }
+          >
+            {summary.isLatestDayToday
+              ? '今日 '
+              : summary.latestDayDate
+                ? `最近日(${summary.latestDayDate.slice(5)}) `
+                : '今日 '}
+            <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong>
+          </span>
           <span className="dot-sep" />
           <span>日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
         </div>
@@ -36,7 +49,13 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
         <div className="kpi-meta">
           <span>输入 <strong className="mono">{formatTokens(summary.inputTokens)}</strong></span>
           <span className="dot-sep" />
-          <span>缓存 <strong className="mono">{formatTokens(summary.cacheReadTokens)}</strong></span>
+          <span>缓存读 <strong className="mono">{formatTokens(summary.cacheReadTokens)}</strong></span>
+          {summary.cacheWriteTokens > 0 && (
+            <>
+              <span className="dot-sep" />
+              <span>缓存写 <strong className="mono">{formatTokens(summary.cacheWriteTokens)}</strong></span>
+            </>
+          )}
         </div>
       </div>
 
@@ -64,14 +83,20 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
           aria-label="查看具体每个模型的花费明细"
         >
           <div className="kpi-cost-top">
-            <span className="kpi-label">参考费用</span>
+            <span className="kpi-label">公开 API 参考费</span>
             <span className="kpi-cost-cta">各模型明细 ▸</span>
           </div>
           <div className="kpi-value num-display">{formatCurrency(summary.estimatedCostUsd, currency)}</div>
           <div className="kpi-meta">
             <span>{summary.activeAgents} 个 Agent</span>
             <span className="dot-sep" />
-            <span>{summary.activeDays} 天</span>
+            {summary.unpricedTokens > 0 ? (
+              <span title={`尚有 ${formatExact(summary.unpricedTokens)} Token（${summary.unpricedEvents} 次）未匹配公开价，未计入此参考总额`}>
+                含未计价 {formatTokens(summary.unpricedTokens)}
+              </span>
+            ) : (
+              <span>{summary.activeDays} 天</span>
+            )}
           </div>
         </button>
       ) : (

@@ -44,6 +44,17 @@ function parseCsvLines(text) {
   return rows;
 }
 
+function inferProviderFromModel(model) {
+  const m = String(model || '').toLowerCase().trim();
+  if (!m || m === 'unknown') return 'unknown';
+  if (m.includes('claude')) return 'anthropic';
+  if (m.includes('deepseek')) return 'deepseek';
+  if (m.includes('gemini')) return 'google';
+  if (m.includes('gpt') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')) return 'openai';
+  if (m.includes('qwen')) return 'alibaba';
+  return 'unknown';
+}
+
 function parseCcusageJson(obj, defaultAgent = 'claude-code') {
   const records = [];
   const dailyList = Array.isArray(obj.daily) ? obj.daily : [];
@@ -58,8 +69,9 @@ function parseCcusageJson(obj, defaultAgent = 'claude-code') {
           event_key: `import:ccusage:${agent}:${date}:${model}`,
           occurred_at: `${date}T12:00:00Z`,
           local_date: date,
+          _dateOnly: true,
           agent,
-          provider: mb.provider || 'anthropic',
+          provider: mb.provider || inferProviderFromModel(model),
           model,
           input_tokens: mb.inputTokens ?? mb.input_tokens ?? 0,
           cache_read_tokens: mb.cacheReadTokens ?? mb.cache_read_tokens ?? 0,
@@ -76,8 +88,9 @@ function parseCcusageJson(obj, defaultAgent = 'claude-code') {
         event_key: `import:ccusage:${agent}:${date}:${model}`,
         occurred_at: `${date}T12:00:00Z`,
         local_date: date,
+        _dateOnly: true,
         agent,
-        provider: 'anthropic',
+        provider: inferProviderFromModel(model),
         model,
         input_tokens: day.inputTokens ?? 0,
         cache_read_tokens: day.cacheReadTokens ?? 0,
@@ -120,6 +133,8 @@ export function parseImportPayload(rawText, format = 'auto') {
       event_key: item.event_key || null,
       occurred_at: item.occurred_at || (item.date ? `${item.date}T12:00:00Z` : new Date().toISOString()),
       local_date: item.local_date || item.date || null,
+      _dateOnly: !item.occurred_at && Boolean(item.date || item.local_date),
+      mode: item.mode || null,
       agent: item.agent || 'imported',
       agent_display_name: item.agent_display_name || item.agent || 'Imported',
       provider: item.provider || 'custom',
@@ -162,6 +177,7 @@ export function parseImportPayload(rawText, format = 'auto') {
         event_key: null,
         occurred_at: isDateOnly ? `${rawDate}T12:00:00Z` : rawDate,
         local_date: isDateOnly ? rawDate : null,
+        _dateOnly: isDateOnly,
         agent: (agentIdx >= 0 && cols[agentIdx]) ? cols[agentIdx] : 'imported',
         provider: (providerIdx >= 0 && cols[providerIdx]) ? cols[providerIdx] : 'custom',
         model: (modelIdx >= 0 && cols[modelIdx]) ? cols[modelIdx] : 'unknown',
@@ -187,6 +203,7 @@ export function importRecords(ledger, records, options = {}) {
     fileName = null,
     pricing = null,
     timezone = 'Asia/Shanghai',
+    mode = 'disjoint',
   } = options;
 
   if (!['skip-overlap', 'replace-range'].includes(strategy)) {
@@ -200,7 +217,7 @@ export function importRecords(ledger, records, options = {}) {
   const hasPriorOverlapStmt = db.prepare(`
     SELECT COUNT(*) as c FROM usage_events
     WHERE agent = ? AND local_date = ?
-      AND (source = 'local-log' OR (source = 'import' AND import_batch_id != ?))
+      AND (source IN ('local-log', 'api-proxy', 'api-ingest') OR (source = 'import' AND import_batch_id != ?))
       AND superseded_by_batch_id IS NULL
   `);
 
@@ -247,7 +264,7 @@ export function importRecords(ledger, records, options = {}) {
         cacheWrite: rec.cache_write_tokens,
         output: rec.output_tokens,
         reasoning: rec.reasoning_tokens,
-        mode: 'disjoint',
+        mode: rec.mode || mode || 'disjoint',
       });
       if (norm.total_tokens <= 0) {
         skippedCount++;
@@ -270,9 +287,15 @@ export function importRecords(ledger, records, options = {}) {
       }
 
       const eventKey = rec.event_key || `import:${batchId}:${i}:${agent}:${localDate}:${model}`;
+      const provider = rec.provider || 'custom';
       const costUsd = rec.estimated_cost_usd !== null && rec.estimated_cost_usd !== undefined
         ? Number(rec.estimated_cost_usd)
-        : (pricing ? estimateCostUsd(model, norm, pricing) : null);
+        : (pricing
+            ? estimateCostUsd(model, norm, pricing, rec._dateOnly ? null : occurredAt, {
+                provider,
+                skipLongContext: true,
+              })
+            : null);
 
       const res = insertEventStmt.run({
         event_key: eventKey,
@@ -280,7 +303,7 @@ export function importRecords(ledger, records, options = {}) {
         local_date: localDate,
         agent,
         agent_display_name: rec.agent_display_name || agent,
-        provider: rec.provider || 'custom',
+        provider,
         model,
         ...norm,
         estimated_cost_usd: Number.isFinite(costUsd) ? costUsd : null,

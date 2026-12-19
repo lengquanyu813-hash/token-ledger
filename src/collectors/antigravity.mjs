@@ -4,11 +4,13 @@ import { estimateCostUsd } from '../core/config.mjs';
 import { normalizeTokens, sha256Short, toLocalDate } from '../core/normalize.mjs';
 
 function inferProvider(model) {
-  const m = String(model || '').toLowerCase();
+  const m = String(model || '').toLowerCase().trim();
+  if (!m || m === 'unknown') return 'unknown';
   if (m.includes('gemini')) return 'google';
   if (m.includes('claude')) return 'anthropic';
-  if (m.includes('gpt') || m.startsWith('o3') || m.startsWith('o4')) return 'openai';
-  return 'google';
+  if (m.includes('deepseek')) return 'deepseek';
+  if (m.includes('gpt') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')) return 'openai';
+  return 'unknown';
 }
 
 export const antigravityCollector = {
@@ -98,6 +100,7 @@ export const antigravityCollector = {
 
         const stepIdx = obj.step_index !== undefined ? obj.step_index : idx;
         const model = obj.model || 'unknown';
+        const provider = inferProvider(model);
         const occurredAt = obj.created_at || new Date(stat.mtimeMs).toISOString();
 
         events.push({
@@ -107,16 +110,16 @@ export const antigravityCollector = {
           agent: this.id,
           agent_display_name: displayName,
           source: 'local-log',
-          provider: inferProvider(model),
+          provider,
           model,
           session_hash: sha256Short(`antigravity:${convId}`),
           ...norm,
-          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt),
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt, { provider }),
         });
       }
 
       if (events.length > 0) {
-        const res = db.upsertEvents(events);
+        const res = db.upsertEvents(events, { force });
         eventsUpserted += res.inserted + res.updated;
         tokensAdded += res.tokensAdded;
       }

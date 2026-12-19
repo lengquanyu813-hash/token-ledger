@@ -82,7 +82,16 @@ export function loadPricing(pricingPath, customPath) {
     try {
       const custom = JSON.parse(fs.readFileSync(customTarget, 'utf8'));
       if (custom && typeof custom.models === 'object') {
-        base.models = { ...base.models, ...custom.models };
+        const mergedModels = { ...base.models };
+        for (const [k, v] of Object.entries(custom.models)) {
+          if (v && typeof v === 'object') {
+            // Preserve base tiered/off-peak rules when user customizes base rates
+            mergedModels[k] = mergedModels[k] && typeof mergedModels[k] === 'object'
+              ? { ...mergedModels[k], ...v }
+              : { ...v };
+          }
+        }
+        base.models = mergedModels;
       }
     } catch {
       // Ignore malformed custom pricing override
@@ -125,21 +134,72 @@ export function saveCustomPricing(modelsPatch, customPath) {
   return out;
 }
 
-function isDeepSeekOffPeak(occurredAt) {
-  if (!occurredAt) return false;
-  const d = new Date(occurredAt);
-  if (Number.isNaN(d.getTime())) return false;
-  const dow = d.getUTCDay(); // 0=Sun, 6=Sat
-  if (dow === 0 || dow === 6) return true;
-  const hour = d.getUTCHours();
-  // DeepSeek peak windows: Mon-Fri 01:00-04:00 UTC and 06:00-10:00 UTC
-  const inPeak = (hour >= 1 && hour < 4) || (hour >= 6 && hour < 10);
-  return !inPeak;
+// Statutory Chinese public holidays (Asia/Shanghai dates) where DeepSeek official API applies all-day off-peak rates
+const CN_PUBLIC_HOLIDAYS = new Set([
+  // 2025
+  '2025-01-01',
+  '2025-01-28', '2025-01-29', '2025-01-30', '2025-01-31', '2025-02-01', '2025-02-02', '2025-02-03', '2025-02-04',
+  '2025-04-04', '2025-04-05', '2025-04-06',
+  '2025-05-01', '2025-05-02', '2025-05-03', '2025-05-04', '2025-05-05',
+  '2025-05-31', '2025-06-01', '2025-06-02',
+  '2025-10-01', '2025-10-02', '2025-10-03', '2025-10-04', '2025-10-05', '2025-10-06', '2025-10-07', '2025-10-08',
+  // 2026
+  '2026-01-01', '2026-01-02', '2026-01-03',
+  '2026-02-15', '2026-02-16', '2026-02-17', '2026-02-18', '2026-02-19', '2026-02-20', '2026-02-21', '2026-02-22', '2026-02-23',
+  '2026-04-04', '2026-04-05', '2026-04-06',
+  '2026-05-01', '2026-05-02', '2026-05-03', '2026-05-04', '2026-05-05',
+  '2026-06-19', '2026-06-20', '2026-06-21',
+  '2026-09-25', '2026-09-26', '2026-09-27',
+  '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04', '2026-10-05', '2026-10-06', '2026-10-07',
+  // 2027 (fixed statutory dates)
+  '2027-01-01', '2027-04-05', '2027-05-01', '2027-10-01', '2027-10-02', '2027-10-03',
+]);
+
+function toShanghaiDate(d) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Shanghai',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === 'year')?.value;
+  const m = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+  return `${y}-${m}-${day}`;
 }
 
-export function estimateCostUsd(model, tokens, pricing, occurredAt = null) {
+function isOffPeakForSchedule(schedule, occurredAt, pricing = null) {
+  if (!schedule || !occurredAt) return false;
+  const d = new Date(occurredAt);
+  if (Number.isNaN(d.getTime())) return false;
+  const hour = d.getUTCHours();
+
+  if (schedule === 'deepseek') {
+    const dow = d.getUTCDay(); // 0=Sun, 6=Sat
+    if (dow === 0 || dow === 6) return true;
+    const shanghaiDate = toShanghaiDate(d);
+    if (CN_PUBLIC_HOLIDAYS.has(shanghaiDate)) return true;
+    if (Array.isArray(pricing?.cnPublicHolidays) && pricing.cnPublicHolidays.includes(shanghaiDate)) {
+      return true;
+    }
+    // DeepSeek official API peak windows: Mon-Fri 01:00-04:00 UTC and 06:00-10:00 UTC (excluding Chinese public holidays)
+    const inPeak = (hour >= 1 && hour < 4) || (hour >= 6 && hour < 10);
+    return !inPeak;
+  }
+
+  if (schedule === 'bailian-intl') {
+    // Alibaba Cloud Model Studio (International) peak: daily 08:00-22:00 UTC+8 (00:00-14:00 UTC)
+    // Off-peak: 22:00-08:00 UTC+8 (14:00-24:00 UTC)
+    return hour >= 14;
+  }
+
+  return false;
+}
+
+export function estimateCostUsd(model, tokens, pricing, occurredAt = null, options = {}) {
   if (!model || !pricing || !pricing.models) return null;
   const normalizedModel = String(model).toLowerCase().trim();
+  if (!normalizedModel || normalizedModel === 'unknown') return null;
   const entries = Object.entries(pricing.models);
 
   // Exact match first, then longest prefix match
@@ -163,19 +223,30 @@ export function estimateCostUsd(model, tokens, pricing, occurredAt = null) {
 
   let inMult = 1;
   let outMult = 1;
-  if (rate.longContextThreshold && totalInput > rate.longContextThreshold) {
+  if (!options?.skipLongContext && rate.longContextThreshold && totalInput > rate.longContextThreshold) {
     inMult *= rate.longContextInputMultiplier || 1;
     outMult *= rate.longContextOutputMultiplier || 1;
   }
-  if (rate.offPeakSchedule === 'deepseek' && isDeepSeekOffPeak(occurredAt)) {
-    const m = rate.offPeakMultiplier ?? 0.5;
-    inMult *= m;
-    outMult *= m;
+
+  const providerKey = options?.provider ? String(options.provider).toLowerCase().trim() : '';
+  const providerSched = providerKey && rate.providerSchedules ? rate.providerSchedules[providerKey] : null;
+  const effectiveSchedule = providerSched?.offPeakSchedule ?? rate.offPeakSchedule;
+  const effectiveOffPeakMult = providerSched?.offPeakMultiplier ?? rate.offPeakMultiplier ?? 0.5;
+  if (effectiveSchedule && isOffPeakForSchedule(effectiveSchedule, occurredAt, pricing)) {
+    inMult *= effectiveOffPeakMult;
+    outMult *= effectiveOffPeakMult;
   }
+
+  const totalCacheWrite = tokens.cache_write_tokens || 0;
+  const cw1h = Math.min(totalCacheWrite, Math.max(0, Number(options?.cacheWrite1hTokens) || 0));
+  const cw5m = Math.max(0, totalCacheWrite - cw1h);
+  const cw5mRate = rate.cacheWrite ?? rate.input ?? 0;
+  const cw1hRate = rate.cacheWrite1h ?? cw5mRate;
 
   const inputCost = ((tokens.input_tokens || 0) / 1_000_000) * (rate.input || 0) * inMult;
   const cacheReadCost = ((tokens.cache_read_tokens || 0) / 1_000_000) * (rate.cacheRead ?? rate.input ?? 0) * inMult;
-  const cacheWriteCost = ((tokens.cache_write_tokens || 0) / 1_000_000) * (rate.cacheWrite ?? rate.input ?? 0) * inMult;
+  const cacheWriteCost =
+    ((cw5m / 1_000_000) * cw5mRate + (cw1h / 1_000_000) * cw1hRate) * inMult;
   const outputCost = ((tokens.output_tokens || 0) / 1_000_000) * (rate.output || 0) * outMult;
 
   return Math.round((inputCost + cacheReadCost + cacheWriteCost + outputCost) * 1_000_000) / 1_000_000;

@@ -25,6 +25,7 @@ Usage:
   token-ledger import <file> [--format auto|csv|json|ccusage] [--strategy skip-overlap|replace-range]
   token-ledger rollback <batchId>
   token-ledger backup [--out <backup.db>]
+  token-ledger recalc-costs [--out <stats.json>]
   token-ledger status
 `);
 }

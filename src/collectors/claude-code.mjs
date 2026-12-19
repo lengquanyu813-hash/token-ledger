@@ -4,14 +4,15 @@ import { estimateCostUsd } from '../core/config.mjs';
 import { normalizeTokens, sha256Short, toLocalDate } from '../core/normalize.mjs';
 
 function inferProvider(model) {
-  const m = String(model || '').toLowerCase();
+  const m = String(model || '').toLowerCase().trim();
+  if (!m || m === 'unknown') return 'unknown';
   if (m.includes('claude')) return 'anthropic';
   if (m.includes('deepseek')) return 'deepseek';
   if (m.includes('gemini')) return 'google';
   if (m.includes('gpt') || m.startsWith('o1') || m.startsWith('o3') || m.startsWith('o4')) return 'openai';
   if (m.includes('qwen')) return 'alibaba';
   if (m.includes('kimi') || m.includes('moonshot')) return 'moonshot';
-  return 'anthropic';
+  return 'unknown';
 }
 
 function walkJsonlFiles(rootDir) {
@@ -117,9 +118,11 @@ export const claudeCodeCollector = {
         const msgId = obj?.message?.id || obj?.requestId || `${fileHash}:${idx}`;
         const eventKey = `claude:${msgId}`;
         const model = obj?.message?.model || obj?.model || 'unknown';
+        const provider = inferProvider(model);
         const occurredAt = obj?.timestamp || new Date(stat.mtimeMs).toISOString();
         const sessionId = obj?.sessionId || path.basename(filePath, '.jsonl');
 
+        const cacheWrite1h = Number(usage?.cache_creation?.ephemeral_1h_input_tokens) || 0;
         const candidate = {
           event_key: eventKey,
           occurred_at: occurredAt,
@@ -127,22 +130,29 @@ export const claudeCodeCollector = {
           agent: this.id,
           agent_display_name: displayName,
           source: 'local-log',
-          provider: inferProvider(model),
+          provider,
           model,
           session_hash: sha256Short(`claude:${sessionId}`),
           ...norm,
-          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt),
+          estimated_cost_usd: estimateCostUsd(model, norm, pricing, occurredAt, {
+            provider,
+            cacheWrite1hTokens: cacheWrite1h,
+          }),
         };
 
         const prev = byKey.get(eventKey);
-        if (!prev || candidate.output_tokens >= prev.output_tokens || candidate.total_tokens > prev.total_tokens) {
+        if (
+          !prev ||
+          candidate.total_tokens > prev.total_tokens ||
+          (candidate.total_tokens === prev.total_tokens && candidate.output_tokens >= prev.output_tokens)
+        ) {
           byKey.set(eventKey, candidate);
         }
       }
 
       const events = [...byKey.values()];
       if (events.length > 0) {
-        const res = db.upsertEvents(events);
+        const res = db.upsertEvents(events, { force });
         eventsUpserted += res.inserted + res.updated;
         tokensAdded += res.tokensAdded;
       }

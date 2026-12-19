@@ -17,12 +17,13 @@ const SOURCE_LABELS: Record<string, string> = {
   manual: '手动录入',
 };
 
-type SortKey = 'totalTokens' | 'inputTokens' | 'cacheReadTokens' | 'outputTokens' | 'events';
+type SortKey = 'totalTokens' | 'inputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'outputTokens' | 'events';
 
 const SORT_COLS: Array<{ key: SortKey; label: string }> = [
   { key: 'totalTokens', label: '总量' },
   { key: 'inputTokens', label: '输入' },
-  { key: 'cacheReadTokens', label: '缓存' },
+  { key: 'cacheReadTokens', label: '缓存读' },
+  { key: 'cacheWriteTokens', label: '缓存写' },
   { key: 'outputTokens', label: '输出' },
   { key: 'events', label: '次数' },
 ];
@@ -64,7 +65,7 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                     </button>
                   </th>
                 ))}
-                {showCost && <th className="num">费用</th>}
+                {showCost && <th className="num">参考费</th>}
               </tr>
             </thead>
             <tbody>
@@ -115,14 +116,27 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                       </td>
                       <td className="num mono">{formatTokens(a.inputTokens)}</td>
                       <td className="num mono accent-cache">{formatTokens(a.cacheReadTokens)}</td>
+                      <td className="num mono">{formatTokens(a.cacheWriteTokens)}</td>
                       <td className="num mono">{formatTokens(a.outputTokens)}</td>
                       <td className="num mono">{formatExact(a.events)}</td>
-                      {showCost && <td className="num mono">{formatCurrency(a.estimatedCostUsd, currency)}</td>}
+                      {showCost && (
+                        <td
+                          className="num mono"
+                          title={
+                            a.unpricedTokens > 0 && a.estimatedCostUsd !== null
+                              ? `部分未计价：${formatExact(a.unpricedTokens)} Token 未匹配公开参考价`
+                              : undefined
+                          }
+                        >
+                          {formatCurrency(a.estimatedCostUsd, currency)}
+                          {a.unpricedTokens > 0 && a.estimatedCostUsd !== null ? '*' : ''}
+                        </td>
+                      )}
                     </tr>
 
                     {isOpen &&
                       a.models.map((m) => (
-                        <tr key={`${a.id}-${m.model}`} className="model-subrow">
+                        <tr key={`${a.id}-${m.model}-${m.provider}`} className="model-subrow">
                           <td colSpan={2} className="subrow-indent">
                             <div className="agent-cell">
                               <BrandLogo model={m.model} provider={m.provider} size={22} />
@@ -134,9 +148,15 @@ export const AgentTable: React.FC<Props> = ({ agents, showCost, currency }) => {
                           </td>
                           <td className="num mono">{formatTokens(m.inputTokens)}</td>
                           <td className="num mono">{formatTokens(m.cacheReadTokens)}</td>
+                          <td className="num mono">{formatTokens(m.cacheWriteTokens)}</td>
                           <td className="num mono">{formatTokens(m.outputTokens)}</td>
                           <td className="num mono">{formatExact(m.events)}</td>
-                          {showCost && <td className="num mono">{formatCurrency(m.estimatedCostUsd, currency)}</td>}
+                          {showCost && (
+                            <td className="num mono">
+                              {formatCurrency(m.estimatedCostUsd, currency)}
+                              {m.unpricedTokens > 0 && m.estimatedCostUsd !== null ? '*' : ''}
+                            </td>
+                          )}
                         </tr>
                       ))}
                   </React.Fragment>

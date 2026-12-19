@@ -143,6 +143,29 @@ describe('Web dashboard client-side aggregation & formatting', () => {
     assert.equal(resModel.agents[0].id, '自研助手');
     assert.equal(resModel.agents[0].estimatedCostUsd, null);
     assert.equal(resModel.models[0].estimatedCostUsd, null);
+    assert.equal(resModel.summary.unpricedTokens, 6000);
+    assert.equal(resModel.summary.unpricedEvents, 2);
+
+    // Timezone & "today" detection: when nowDate is 2026-12-19 in Asia/Shanghai, lastDate 2026-12-18 is NOT today
+    const resOtherDay = filterAndAggregate(
+      SAMPLE_SNAPSHOT,
+      { range: 'all', agent: 'all', model: 'all', granularity: 'day' },
+      new Date('2026-12-19T04:00:00Z') // 12:00 Asia/Shanghai on Dec 19
+    );
+    assert.equal(resOtherDay.summary.isLatestDayToday, false);
+    assert.equal(resOtherDay.summary.todayTokens, 0);
+    assert.equal(resOtherDay.summary.latestDayDate, '2026-12-18');
+    assert.equal(resOtherDay.summary.latestDayTokens, 12000);
+    assert.equal(resOtherDay.summary.unpricedTokens, 6000);
+
+    // UTC boundary check: 2026-12-17T17:00:00Z is already 2026-12-18 01:00 in Asia/Shanghai
+    const resSameDayBoundary = filterAndAggregate(
+      SAMPLE_SNAPSHOT,
+      { range: 'all', agent: 'all', model: 'all', granularity: 'day' },
+      new Date('2026-12-17T17:00:00Z')
+    );
+    assert.equal(resSameDayBoundary.summary.isLatestDayToday, true);
+    assert.equal(resSameDayBoundary.summary.todayTokens, 12000);
   });
 
   it('handles empty snapshot cleanly without NaN or runtime errors', () => {

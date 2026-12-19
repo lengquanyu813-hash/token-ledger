@@ -227,9 +227,12 @@ describe('Local multi-upstream transparent API proxy', () => {
 
       assert.equal(byAgent['gemini-script'].input_tokens, 1400);
       assert.equal(byAgent['gemini-script'].cache_read_tokens, 600);
-      assert.equal(byAgent['gemini-script'].output_tokens, 400);
+      assert.equal(byAgent['gemini-script'].output_tokens, 500);
       assert.equal(byAgent['gemini-script'].reasoning_tokens, 100);
-      assert.equal(byAgent['gemini-script'].total_tokens, 2400);
+      assert.equal(byAgent['gemini-script'].total_tokens, 2500);
+      // Verify Gemini thinking tokens are billed at the output token rate
+      // gemini-2.5-pro: 1400/1M * 1.25 + 600/1M * 0.31 + 500/1M * 10 = 0.00175 + 0.000186 + 0.005 = 0.006936
+      assert.equal(byAgent['gemini-script'].estimated_cost_usd, 0.006936);
     } finally {
       if (proxy) await proxy.stop();
       if (upstream) await upstream.close();

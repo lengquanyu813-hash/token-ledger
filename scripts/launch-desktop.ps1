@@ -94,12 +94,18 @@ if ($NoWait) {
   exit 0
 }
 
-# Wait until the standalone desktop window closes, then cleanly shut down the server we spawned
+# Wait until the standalone desktop window (and any handed-off browser process using our isolated profile) closes, then cleanly shut down the server we spawned
 try {
   $startTime = Get-Date
   $appProc.WaitForExit()
+  $profilePattern = [regex]::Escape($ProfileDir)
+  # If Edge/Chrome handed off to a sibling/child process using the same isolated --user-data-dir, wait for those processes too
+  while ($true) {
+    $remaining = @(Get-CimInstance Win32_Process -Filter "Name='msedge.exe' OR Name='chrome.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -match $profilePattern })
+    if ($remaining.Count -eq 0) { break }
+    Start-Sleep -Seconds 2
+  }
   $elapsedSec = ((Get-Date) - $startTime).TotalSeconds
-  # Only stop the backend if we started it AND the browser actually ran a session (not handed off immediately to an existing window)
   if ($WeStartedServer -and $ServerProc -and (-not $ServerProc.HasExited) -and $elapsedSec -ge 2) {
     Stop-Process -Id $ServerProc.Id -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $PidFile -Force -ErrorAction SilentlyContinue

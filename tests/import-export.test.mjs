@@ -280,6 +280,106 @@ describe('Privacy-safe exporter & overlap-safe importer', () => {
 
       const snapReplaced = buildStatsSnapshot(ledger, config);
       assert.equal(snapReplaced.summary.totalTokens, 5000);
+      assert.equal(snapReplaced.summary.unpricedTokens, 5000);
+      assert.equal(snapReplaced.summary.unpricedEvents, 1);
+    } finally {
+      if (ledger) ledger.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('supports inclusive-input import mode, avoids long-context surcharge on daily imports, and preserves multi-provider separation in dailyByAgentModel', () => {
+    const dir = makeTmpDir();
+    let ledger = null;
+    try {
+      ledger = openLedgerDb(path.join(dir, 'ledger.db'));
+      const config = loadConfig();
+      const pricing = loadPricing();
+
+      // Inclusive-input CSV (e.g. OpenAI billing export where input_tokens already includes cached tokens)
+      // Daily sum = 400K input (>272K) must NOT trigger per-request long-context 2x multiplier
+      const csvText = [
+        'date,agent,provider,model,input_tokens,cache_read_tokens,output_tokens',
+        '2026-12-14,my-import,openai,gpt-6.2-sol,400000,300000,10000',
+      ].join('\n');
+      const parsed = parseImportPayload(csvText, 'csv');
+      const imp = importRecords(ledger, parsed.records, {
+        format: 'csv',
+        strategy: 'skip-overlap',
+        mode: 'inclusive-input',
+        pricing,
+      });
+      assert.equal(imp.insertedCount, 1);
+      const row = ledger.db.prepare("SELECT * FROM usage_events WHERE agent = 'my-import'").get();
+      assert.equal(row.input_tokens, 100000);
+      assert.equal(row.cache_read_tokens, 300000);
+      assert.equal(row.output_tokens, 10000);
+      assert.equal(row.total_tokens, 410000);
+      // Standard gpt-6.2-sol rate (NO 2x long-context): 0.1*2 + 0.3*0.1 + 0.01*10 = 0.2 + 0.03 + 0.1 = 0.33
+      assert.equal(row.estimated_cost_usd, 0.33);
+
+      // Multi-provider same (date, agent, model) stays separated in dailyByAgentModel + unpricedTokens tracked
+      ledger.upsertEvents([
+        {
+          event_key: 'multi:1',
+          occurred_at: '2026-12-18T10:00:00Z',
+          local_date: '2026-12-18',
+          agent: 'deepseek-harness',
+          agent_display_name: 'DeepSeek Harness',
+          source: 'local-log',
+          provider: 'deepseek',
+          model: 'deepseek-v4-flash',
+          input_tokens: 1000,
+          output_tokens: 200,
+          total_tokens: 1200,
+          estimated_cost_usd: 0.001,
+        },
+        {
+          event_key: 'multi:2',
+          occurred_at: '2026-12-18T10:05:00Z',
+          local_date: '2026-12-18',
+          agent: 'deepseek-harness',
+          agent_display_name: 'DeepSeek Harness',
+          source: 'local-log',
+          provider: 'bailian',
+          model: 'deepseek-v4-flash',
+          input_tokens: 2000,
+          output_tokens: 500,
+          total_tokens: 2500,
+          estimated_cost_usd: null,
+        },
+      ]);
+
+      const snap = buildStatsSnapshot(ledger, config);
+      const dshRows = snap.dailyByAgentModel.filter((x) => x.agent === 'deepseek-harness' && x.date === '2026-12-18');
+      assert.equal(dshRows.length, 2);
+      assert.deepEqual(dshRows.map((x) => x.provider).sort(), ['bailian', 'deepseek']);
+      assert.equal(snap.summary.unpricedTokens, 2500);
+      assert.equal(snap.summary.unpricedEvents, 1);
+
+      // skip-overlap also guards against existing api-proxy rows on the same (agent, local_date)
+      ledger.upsertEvents([
+        {
+          event_key: 'proxy:existing-1',
+          occurred_at: '2026-12-15T10:00:00Z',
+          local_date: '2026-12-15',
+          agent: 'proxy-bot',
+          agent_display_name: 'Proxy Bot',
+          source: 'api-proxy',
+          provider: 'openai',
+          model: 'gpt-6.2-sol',
+          input_tokens: 1000,
+          output_tokens: 200,
+          total_tokens: 1200,
+        },
+      ]);
+      const proxyImp = importRecords(
+        ledger,
+        parseImportPayload('date,agent,model,input_tokens,output_tokens\n2026-12-15,proxy-bot,gpt-6.2-sol,1000,200', 'csv').records,
+        { format: 'csv', strategy: 'skip-overlap', pricing }
+      );
+      assert.equal(proxyImp.insertedCount, 0);
+      assert.equal(proxyImp.skippedCount, 1);
     } finally {
       if (ledger) ledger.close();
       fs.rmSync(dir, { recursive: true, force: true });

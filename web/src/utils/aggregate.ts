@@ -57,10 +57,30 @@ export function formatUsd(n: number | null): string {
   return formatCurrency(n, 'USD');
 }
 
+export const DEFAULT_CNY_RATE = 7.2;
+
+export function getLocalToday(timezone = 'Asia/Shanghai', now: Date = new Date()): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const y = parts.find((p) => p.type === 'year')?.value;
+    const m = parts.find((p) => p.type === 'month')?.value;
+    const d = parts.find((p) => p.type === 'day')?.value;
+    if (y && m && d) return `${y}-${m}-${d}`;
+  } catch {
+    // Fall back to UTC date if invalid timezone
+  }
+  return now.toISOString().slice(0, 10);
+}
+
 export function formatCurrency(
   usd: number | null,
   currency: 'CNY' | 'USD' = 'CNY',
-  cnyRate = 7.2
+  cnyRate = DEFAULT_CNY_RATE
 ): string {
   if (usd === null || usd === undefined || !Number.isFinite(usd)) return '—';
   const symbol = currency === 'CNY' ? '¥' : '$';
@@ -131,7 +151,11 @@ export interface AgentWithModels extends AgentSummary {
     outputTokens: number;
     events: number;
     estimatedCostUsd: number | null;
+    unpricedTokens: number;
+    unpricedEvents: number;
   }>;
+  unpricedTokens: number;
+  unpricedEvents: number;
 }
 
 export interface DerivedDashboardData {
@@ -144,10 +168,16 @@ export interface DerivedDashboardData {
     reasoningTokens: number;
     cacheHitRate: number;
     estimatedCostUsd: number | null;
+    unpricedTokens: number;
+    unpricedEvents: number;
     totalEvents: number;
     activeDays: number;
     activeAgents: number;
     latestDayTokens: number;
+    latestDayDate: string | null;
+    todayTokens: number;
+    todayDate: string;
+    isLatestDayToday: boolean;
     dailyAvgTokens: number;
     firstDate: string | null;
     lastDate: string | null;
@@ -162,7 +192,8 @@ export interface DerivedDashboardData {
 
 export function filterAndAggregate(
   snapshot: StatsSnapshot,
-  filter: DashboardFilter
+  filter: DashboardFilter,
+  nowDate?: Date
 ): DerivedDashboardData {
   const rows = Array.isArray(snapshot.dailyByAgentModel) ? snapshot.dailyByAgentModel : [];
   const baseAgentMeta = new Map<string, AgentSummary>();
@@ -170,12 +201,14 @@ export function filterAndAggregate(
     baseAgentMeta.set(a.id, a);
   }
 
-  // Anchor range cutoff to latest date in snapshot (or today) so historical snapshots still show meaningful windows
+  const todayLocal = getLocalToday(snapshot.timezone || 'Asia/Shanghai', nowDate || new Date());
+
+  // Anchor range cutoff to latest date in snapshot (or local today) so historical snapshots still show meaningful windows
   let latestDate = snapshot.summary?.lastDate || null;
   if (!latestDate && rows.length > 0) {
     latestDate = rows[rows.length - 1].date;
   }
-  const anchor = latestDate || new Date().toISOString().slice(0, 10);
+  const anchor = latestDate || todayLocal;
   const cutoff = getRangeCutoff(anchor, filter.range);
 
   const allAgentOptions = (snapshot.agents || []).map((a) => ({ id: a.id, name: a.name }));
@@ -192,10 +225,16 @@ export function filterAndAggregate(
     reasoningTokens: 0,
     cacheHitRate: 0,
     estimatedCostUsd: null as number | null,
+    unpricedTokens: 0,
+    unpricedEvents: 0,
     totalEvents: 0,
     activeDays: 0,
     activeAgents: 0,
     latestDayTokens: 0,
+    latestDayDate: null as string | null,
+    todayTokens: 0,
+    todayDate: todayLocal,
+    isLatestDayToday: false,
     dailyAvgTokens: 0,
     firstDate: null as string | null,
     lastDate: null as string | null,
@@ -209,12 +248,14 @@ export function filterAndAggregate(
     AgentSummary & {
       costSum: number;
       hasCost: boolean;
-      modelMap: Map<string, { model: string; provider: string; totalTokens: number; inputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; outputTokens: number; events: number; costSum: number; hasCost: boolean }>;
+      unpricedTokens: number;
+      unpricedEvents: number;
+      modelMap: Map<string, { model: string; provider: string; totalTokens: number; inputTokens: number; cacheReadTokens: number; cacheWriteTokens: number; outputTokens: number; events: number; costSum: number; hasCost: boolean; unpricedTokens: number; unpricedEvents: number }>;
     }
   >();
   const modelAcc = new Map<
     string,
-    ModelSummary & { costSum: number; hasCost: boolean }
+    ModelSummary & { costSum: number; hasCost: boolean; unpricedTokens: number; unpricedEvents: number }
   >();
   const seriesAcc = new Map<string, SeriesBucket>();
   const activeDaySet = new Set<string>();
@@ -238,6 +279,15 @@ export function filterAndAggregate(
 
     if (cutoff && r.date < cutoff) continue;
 
+    const rowUnpricedTokens =
+      r.unpricedTokens !== undefined
+        ? r.unpricedTokens
+        : (r.costUsd === null || r.costUsd === undefined ? r.total : 0);
+    const rowUnpricedEvents =
+      r.unpricedEvents !== undefined
+        ? r.unpricedEvents
+        : (r.costUsd === null || r.costUsd === undefined ? r.events : 0);
+
     activeDaySet.add(r.date);
     dayTotalMap.set(r.date, (dayTotalMap.get(r.date) || 0) + r.total);
     summary.totalTokens += r.total;
@@ -250,6 +300,8 @@ export function filterAndAggregate(
       summaryCostSum += r.costUsd;
       summaryHasCost = true;
     }
+    summary.unpricedTokens += rowUnpricedTokens;
+    summary.unpricedEvents += rowUnpricedEvents;
     summary.totalEvents += r.events;
     if (!summary.firstDate || r.date < summary.firstDate) summary.firstDate = r.date;
     if (!summary.lastDate || r.date > summary.lastDate) summary.lastDate = r.date;
@@ -273,6 +325,8 @@ export function filterAndAggregate(
         estimatedCostUsd: null,
         costSum: 0,
         hasCost: false,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
         events: 0,
         firstDate: r.date,
         lastDate: r.date,
@@ -290,11 +344,14 @@ export function filterAndAggregate(
       a.costSum += r.costUsd;
       a.hasCost = true;
     }
+    a.unpricedTokens += rowUnpricedTokens;
+    a.unpricedEvents += rowUnpricedEvents;
     a.events += r.events;
     if (!a.firstDate || r.date < a.firstDate) a.firstDate = r.date;
     if (!a.lastDate || r.date > a.lastDate) a.lastDate = r.date;
 
-    let am = a.modelMap.get(r.model);
+    const amKey = `${r.model}\u0000${r.provider}`;
+    let am = a.modelMap.get(amKey);
     if (!am) {
       am = {
         model: r.model,
@@ -307,8 +364,10 @@ export function filterAndAggregate(
         events: 0,
         costSum: 0,
         hasCost: false,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
       };
-      a.modelMap.set(r.model, am);
+      a.modelMap.set(amKey, am);
     }
     am.totalTokens += r.total;
     am.inputTokens += r.input;
@@ -320,6 +379,8 @@ export function filterAndAggregate(
       am.costSum += r.costUsd;
       am.hasCost = true;
     }
+    am.unpricedTokens += rowUnpricedTokens;
+    am.unpricedEvents += rowUnpricedEvents;
 
     // Model
     const mKey = `${r.model}\u0000${r.provider}`;
@@ -335,6 +396,8 @@ export function filterAndAggregate(
         outputTokens: 0,
         reasoningTokens: 0,
         estimatedCostUsd: null,
+        unpricedTokens: 0,
+        unpricedEvents: 0,
         events: 0,
         costSum: 0,
         hasCost: false,
@@ -352,6 +415,8 @@ export function filterAndAggregate(
       m.costSum += r.costUsd;
       m.hasCost = true;
     }
+    m.unpricedTokens += rowUnpricedTokens;
+    m.unpricedEvents += rowUnpricedEvents;
 
     // Time series bucket
     const bKey = toBucketKey(r.date, filter.granularity);
@@ -387,7 +452,10 @@ export function filterAndAggregate(
   summary.cacheHitRate = totalInputAll > 0 ? (summary.cacheReadTokens / totalInputAll) * 100 : 0;
   summary.activeDays = activeDaySet.size;
   summary.activeAgents = agentAcc.size;
+  summary.latestDayDate = summary.lastDate;
   summary.latestDayTokens = summary.lastDate ? (dayTotalMap.get(summary.lastDate) || 0) : 0;
+  summary.todayTokens = dayTotalMap.get(todayLocal) || 0;
+  summary.isLatestDayToday = Boolean(summary.lastDate && summary.lastDate === todayLocal);
   summary.dailyAvgTokens = summary.activeDays > 0 ? Math.round(summary.totalTokens / summary.activeDays) : 0;
   summary.estimatedCostUsd = summaryHasCost ? Math.round(summaryCostSum * 10000) / 10000 : null;
 
@@ -405,6 +473,8 @@ export function filterAndAggregate(
       outputTokens: a.outputTokens,
       reasoningTokens: a.reasoningTokens,
       estimatedCostUsd: a.hasCost ? Math.round(a.costSum * 10000) / 10000 : null,
+      unpricedTokens: a.unpricedTokens,
+      unpricedEvents: a.unpricedEvents,
       events: a.events,
       firstDate: a.firstDate,
       lastDate: a.lastDate,
@@ -420,6 +490,8 @@ export function filterAndAggregate(
           outputTokens: m.outputTokens,
           events: m.events,
           estimatedCostUsd: m.hasCost ? Math.round(m.costSum * 10000) / 10000 : null,
+          unpricedTokens: m.unpricedTokens,
+          unpricedEvents: m.unpricedEvents,
         }))
         .sort((x, y) => y.totalTokens - x.totalTokens),
     }))
@@ -436,6 +508,8 @@ export function filterAndAggregate(
       outputTokens: m.outputTokens,
       reasoningTokens: m.reasoningTokens,
       estimatedCostUsd: m.hasCost ? Math.round(m.costSum * 10000) / 10000 : null,
+      unpricedTokens: m.unpricedTokens,
+      unpricedEvents: m.unpricedEvents,
       events: m.events,
     }))
     .sort((x, y) => y.totalTokens - x.totalTokens);

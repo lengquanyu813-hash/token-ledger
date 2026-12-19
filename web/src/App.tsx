@@ -220,6 +220,8 @@ export const App: React.FC = () => {
             : derived.allAgentOptions.find((a) => a.id === filter.agent)?.name || filter.agent
         }
         currency={currency}
+        pricingUpdatedAt={loaded.live?.pricing?.updatedAt}
+        fxCnyPerUsd={loaded.live?.pricing?.fxCnyPerUsd}
         onToggleCurrency={() => setCurrency((c) => (c === 'CNY' ? 'USD' : 'CNY'))}
         onSelectModel={(model) => setFilter((prev) => ({ ...prev, model }))}
         onClose={() => setCostDetailOpen(false)}

@@ -6,6 +6,8 @@ export interface SummaryStats {
   outputTokens: number;
   reasoningTokens: number;
   estimatedCostUsd: number | null;
+  unpricedTokens?: number;
+  unpricedEvents?: number;
   totalEvents: number;
   activeDays: number;
   firstDate: string | null;
@@ -25,6 +27,8 @@ export interface AgentSummary {
   outputTokens: number;
   reasoningTokens: number;
   estimatedCostUsd: number | null;
+  unpricedTokens?: number;
+  unpricedEvents?: number;
   events: number;
   firstDate: string | null;
   lastDate: string | null;
@@ -40,6 +44,8 @@ export interface ModelSummary {
   outputTokens: number;
   reasoningTokens: number;
   estimatedCostUsd: number | null;
+  unpricedTokens?: number;
+  unpricedEvents?: number;
   events: number;
 }
 
@@ -68,6 +74,8 @@ export interface DailyAgentModelRow {
   output: number;
   reasoning: number;
   costUsd: number | null;
+  unpricedTokens?: number;
+  unpricedEvents?: number;
   events: number;
 }
 
@@ -144,6 +152,9 @@ export interface ModelRate {
 export interface PricingTable {
   currency: string;
   unit: string;
+  updatedAt?: string;
+  fxCnyPerUsd?: number;
+  disclaimer?: string;
   models: Record<string, ModelRate>;
 }
 

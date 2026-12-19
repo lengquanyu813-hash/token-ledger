@@ -30,6 +30,11 @@ export function extractUsageFromResponse(protocol, payload, fallbackModel = 'unk
       usage.input_tokens_details?.cached_tokens ??
       usage.prompt_cache_hit_tokens ??
       0;
+    const cacheWrite =
+      usage.prompt_tokens_details?.cache_write_tokens ??
+      usage.input_tokens_details?.cache_write_tokens ??
+      usage.cache_creation_input_tokens ??
+      0;
     const output = usage.completion_tokens ?? usage.output_tokens ?? 0;
     const reasoning =
       usage.completion_tokens_details?.reasoning_tokens ??
@@ -38,7 +43,7 @@ export function extractUsageFromResponse(protocol, payload, fallbackModel = 'unk
     const tokens = normalizeTokens({
       input: rawInput,
       cacheRead,
-      cacheWrite: 0,
+      cacheWrite,
       output,
       reasoning,
       mode: 'inclusive-input',
@@ -65,12 +70,15 @@ export function extractUsageFromResponse(protocol, payload, fallbackModel = 'unk
     const meta = payload.usageMetadata;
     if (!meta || typeof meta !== 'object') return null;
     const model = payload.modelVersion || fallbackModel;
+    const thoughts = Number(meta.thoughtsTokenCount) || 0;
+    const candidates = Number(meta.candidatesTokenCount) || 0;
+    // Gemini API candidatesTokenCount excludes thoughtsTokenCount, while both are billed as output tokens
     const tokens = normalizeTokens({
       input: meta.promptTokenCount ?? 0,
       cacheRead: meta.cachedContentTokenCount ?? 0,
       cacheWrite: 0,
-      output: meta.candidatesTokenCount ?? 0,
-      reasoning: meta.thoughtsTokenCount ?? 0,
+      output: candidates + thoughts,
+      reasoning: thoughts,
       mode: 'inclusive-input',
     });
     return tokens.total_tokens > 0 ? { model, tokens } : null;
@@ -121,7 +129,23 @@ function createSseAccumulator(protocol, fallbackModel) {
         );
         anthropicUsage.output_tokens = Math.max(anthropicUsage.output_tokens, Number(u.output_tokens) || 0);
       } else if (obj.type === 'message_delta' && obj.usage) {
-        anthropicUsage.output_tokens = Math.max(anthropicUsage.output_tokens, Number(obj.usage.output_tokens) || 0);
+        const u = obj.usage;
+        if (u.input_tokens !== undefined) {
+          anthropicUsage.input_tokens = Math.max(anthropicUsage.input_tokens, Number(u.input_tokens) || 0);
+        }
+        if (u.cache_read_input_tokens !== undefined) {
+          anthropicUsage.cache_read_input_tokens = Math.max(
+            anthropicUsage.cache_read_input_tokens,
+            Number(u.cache_read_input_tokens) || 0
+          );
+        }
+        if (u.cache_creation_input_tokens !== undefined) {
+          anthropicUsage.cache_creation_input_tokens = Math.max(
+            anthropicUsage.cache_creation_input_tokens,
+            Number(u.cache_creation_input_tokens) || 0
+          );
+        }
+        anthropicUsage.output_tokens = Math.max(anthropicUsage.output_tokens, Number(u.output_tokens) || 0);
       }
       const tokens = normalizeTokens({
         input: anthropicUsage.input_tokens,
@@ -192,7 +216,7 @@ export function createProxyServer({ db, config, pricing }) {
           provider,
           model: model || 'unknown',
           ...tokens,
-          estimated_cost_usd: estimateCostUsd(model, tokens, pricing),
+          estimated_cost_usd: estimateCostUsd(model, tokens, pricing, occurredAt, { provider }),
         },
       ]);
     } catch {

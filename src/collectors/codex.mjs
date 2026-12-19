@@ -91,6 +91,9 @@ export const codexCollector = {
     let eventsUpserted = 0;
     let tokensAdded = 0;
     let malformedLines = 0;
+    let skippedZeroBreakdown = 0;
+    let forkedMissingLastUsage = 0;
+    const seenEventKeysAcrossFiles = new Set();
 
     for (const filePath of files) {
       let stat;
@@ -122,6 +125,8 @@ export const codexCollector = {
       const metaFromDb = threadMeta.get(sessionId) || threadMeta.get(baseName) || null;
       let currentModel = metaFromDb?.model || 'unknown';
       const currentProvider = metaFromDb?.provider || 'openai';
+      let isForked = false;
+      let hasValidBaseline = false;
 
       let segmentIdx = 0;
       let prevCum = {
@@ -135,6 +140,21 @@ export const codexCollector = {
 
       const events = [];
       const lines = rawText.split(/\r?\n/);
+      const fileHash = sha256Short(filePath);
+
+      // Pre-scan first turn_context model so early token_count lines before turn_context never fall back to 'unknown'
+      if (currentModel === 'unknown') {
+        for (const rawLine of lines) {
+          if (!rawLine.includes('"turn_context"')) continue;
+          try {
+            const parsed = JSON.parse(rawLine);
+            if (parsed?.type === 'turn_context' && parsed?.payload?.model) {
+              currentModel = parsed.payload.model;
+              break;
+            }
+          } catch {}
+        }
+      }
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
@@ -147,10 +167,15 @@ export const codexCollector = {
           continue;
         }
 
-        if (obj.type === 'session_meta' && obj.payload?.id) {
-          sessionId = obj.payload.id;
-          const meta = threadMeta.get(sessionId);
-          if (meta?.model && currentModel === 'unknown') currentModel = meta.model;
+        if (obj.type === 'session_meta') {
+          if (obj.payload?.id) {
+            sessionId = obj.payload.id;
+            const meta = threadMeta.get(sessionId);
+            if (meta?.model && currentModel === 'unknown') currentModel = meta.model;
+          }
+          if (obj.payload?.forked_from_id) {
+            isForked = true;
+          }
         }
 
         if (obj.type === 'turn_context' && obj.payload?.model) {
@@ -159,6 +184,7 @@ export const codexCollector = {
 
         if (obj.type === 'event_msg' && obj.payload?.type === 'token_count') {
           const totalUsage = obj.payload?.info?.total_token_usage;
+          const lastUsage = obj.payload?.info?.last_token_usage;
           if (!totalUsage || typeof totalUsage !== 'object') continue;
 
           const curRawInput = Number(totalUsage.input_tokens) || 0;
@@ -168,53 +194,114 @@ export const codexCollector = {
           const curReasoning = Number(totalUsage.reasoning_output_tokens) || 0;
           const curTotal = Number(totalUsage.total_tokens) || (curRawInput + curOutput);
 
+          // Ignore placeholder/zero-breakdown records before mutating prevCum or segmentIdx
+          if (curRawInput <= 0 && curCacheRead <= 0 && curCacheWrite <= 0 && curOutput <= 0) {
+            if (curTotal > 0) skippedZeroBreakdown++;
+            continue;
+          }
+          if (curTotal <= 0) continue;
+
           // Skip exact repeated emissions of the same cumulative total
-          if (curTotal === prevCum.total || curTotal <= 0) {
+          if (hasValidBaseline && curTotal === prevCum.total) {
             continue;
           }
 
-          // On resumed/compacted Codex sessions, total_token_usage resets and climbs again from 0
-          if (curTotal < prevCum.total) {
-            segmentIdx++;
-            prevCum = {
-              input: 0,
-              cacheRead: 0,
-              cacheWrite: 0,
-              output: 0,
-              reasoning: 0,
-              total: 0,
+          let nextSegmentIdx = segmentIdx;
+          let nextPrevCum;
+          let norm;
+
+          if (isForked && !hasValidBaseline) {
+            // Forked Codex sessions inherit the parent's cumulative total_token_usage.
+            // Anchor prevCum to total_token_usage and record only last_token_usage for the child's first turn.
+            nextPrevCum = {
+              input: curRawInput,
+              cacheRead: curCacheRead,
+              cacheWrite: curCacheWrite,
+              output: curOutput,
+              reasoning: curReasoning,
+              total: curTotal,
+            };
+
+            if (lastUsage && typeof lastUsage === 'object') {
+              norm = normalizeTokens({
+                input: Number(lastUsage.input_tokens) || 0,
+                cacheRead: Number(lastUsage.cached_input_tokens) || 0,
+                cacheWrite: Number(lastUsage.cache_write_input_tokens) || 0,
+                output: Number(lastUsage.output_tokens) || 0,
+                reasoning: Number(lastUsage.reasoning_output_tokens) || 0,
+                mode: 'inclusive-input',
+              });
+              if (norm.total_tokens <= 0) {
+                // Inherited parent baseline snapshot with 0 new tokens in child session
+                prevCum = nextPrevCum;
+                hasValidBaseline = true;
+                continue;
+              }
+            } else {
+              forkedMissingLastUsage++;
+              norm = normalizeTokens({
+                input: curRawInput,
+                cacheRead: curCacheRead,
+                cacheWrite: curCacheWrite,
+                output: curOutput,
+                reasoning: curReasoning,
+                mode: 'inclusive-input',
+              });
+            }
+          } else {
+            // On resumed/compacted Codex sessions, total_token_usage resets and climbs again from 0
+            let baseCum = prevCum;
+            if (hasValidBaseline && curTotal < prevCum.total) {
+              nextSegmentIdx = segmentIdx + 1;
+              baseCum = {
+                input: 0,
+                cacheRead: 0,
+                cacheWrite: 0,
+                output: 0,
+                reasoning: 0,
+                total: 0,
+              };
+            }
+
+            const deltaRawInput = Math.max(0, curRawInput - baseCum.input);
+            const deltaCacheRead = Math.max(0, curCacheRead - baseCum.cacheRead);
+            const deltaCacheWrite = Math.max(0, curCacheWrite - baseCum.cacheWrite);
+            const deltaOutput = Math.max(0, curOutput - baseCum.output);
+            const deltaReasoning = Math.max(0, curReasoning - baseCum.reasoning);
+
+            norm = normalizeTokens({
+              input: deltaRawInput,
+              cacheRead: deltaCacheRead,
+              cacheWrite: deltaCacheWrite,
+              output: deltaOutput,
+              reasoning: deltaReasoning,
+              mode: 'inclusive-input',
+            });
+
+            nextPrevCum = {
+              input: Math.max(baseCum.input, curRawInput),
+              cacheRead: Math.max(baseCum.cacheRead, curCacheRead),
+              cacheWrite: Math.max(baseCum.cacheWrite, curCacheWrite),
+              output: Math.max(baseCum.output, curOutput),
+              reasoning: Math.max(baseCum.reasoning, curReasoning),
+              total: curTotal,
             };
           }
 
-          const deltaRawInput = Math.max(0, curRawInput - prevCum.input);
-          const deltaCacheRead = Math.max(0, curCacheRead - prevCum.cacheRead);
-          const deltaCacheWrite = Math.max(0, curCacheWrite - prevCum.cacheWrite);
-          const deltaOutput = Math.max(0, curOutput - prevCum.output);
-          const deltaReasoning = Math.max(0, curReasoning - prevCum.reasoning);
-
-          const norm = normalizeTokens({
-            input: deltaRawInput,
-            cacheRead: deltaCacheRead,
-            cacheWrite: deltaCacheWrite,
-            output: deltaOutput,
-            reasoning: deltaReasoning,
-            mode: 'inclusive-input',
-          });
-
-          prevCum = {
-            input: Math.max(prevCum.input, curRawInput),
-            cacheRead: Math.max(prevCum.cacheRead, curCacheRead),
-            cacheWrite: Math.max(prevCum.cacheWrite, curCacheWrite),
-            output: Math.max(prevCum.output, curOutput),
-            reasoning: Math.max(prevCum.reasoning, curReasoning),
-            total: curTotal,
-          };
-
           if (norm.total_tokens <= 0) continue;
 
+          segmentIdx = nextSegmentIdx;
+          prevCum = nextPrevCum;
+          hasValidBaseline = true;
+
           const occurredAt = obj.timestamp || new Date(stat.mtimeMs).toISOString();
+          let eventKey = `codex:${sessionId}:s${segmentIdx}:${curTotal}`;
+          if (seenEventKeysAcrossFiles.has(eventKey)) {
+            eventKey = `${eventKey}:${fileHash}`;
+          }
+          seenEventKeysAcrossFiles.add(eventKey);
           events.push({
-            event_key: `codex:${sessionId}:s${segmentIdx}:${curTotal}`,
+            event_key: eventKey,
             occurred_at: occurredAt,
             local_date: toLocalDate(occurredAt, timezone),
             agent: this.id,
@@ -224,13 +311,13 @@ export const codexCollector = {
             model: currentModel,
             session_hash: sha256Short(`codex:${sessionId}`),
             ...norm,
-            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt),
+            estimated_cost_usd: estimateCostUsd(currentModel, norm, pricing, occurredAt, { provider: currentProvider }),
           });
         }
       }
 
       if (events.length > 0) {
-        const res = db.upsertEvents(events);
+        const res = db.upsertEvents(events, { force });
         eventsUpserted += res.inserted + res.updated;
         tokensAdded += res.tokensAdded;
       }
@@ -241,6 +328,12 @@ export const codexCollector = {
     const diagnostics = [];
     if (malformedLines > 0) {
       diagnostics.push(`Skipped ${malformedLines} malformed/unreadable line(s) or archive(s)`);
+    }
+    if (skippedZeroBreakdown > 0) {
+      diagnostics.push(`Skipped ${skippedZeroBreakdown} zero-breakdown token_count event(s) without advancing cumulative state`);
+    }
+    if (forkedMissingLastUsage > 0) {
+      diagnostics.push(`${forkedMissingLastUsage} forked session(s) lacked last_token_usage on initial token_count`);
     }
 
     return {

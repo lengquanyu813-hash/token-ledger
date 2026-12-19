@@ -20,6 +20,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
   const [pModel, setPModel] = useState('');
   const [pInput, setPInput] = useState('1.0');
   const [pCacheRead, setPCacheRead] = useState('0.1');
+  const [pCacheWrite, setPCacheWrite] = useState('1.0');
   const [pOutput, setPOutput] = useState('5.0');
 
   // Manual form (create & inline edit)
@@ -35,6 +36,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
   // Import form
   const [impFormat, setImpFormat] = useState<'auto' | 'csv' | 'json' | 'ccusage'>('auto');
   const [impStrategy, setImpStrategy] = useState<'skip-overlap' | 'replace-range'>('skip-overlap');
+  const [impMode, setImpMode] = useState<'disjoint' | 'inclusive-input'>('disjoint');
   const [impContent, setImpContent] = useState('');
   const [impFileName, setImpFileName] = useState('');
 
@@ -153,6 +155,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
         body: JSON.stringify({
           format: impFormat,
           strategy: impStrategy,
+          mode: impMode,
           fileName: impFileName || 'paste-import',
           content: impContent,
         }),
@@ -188,7 +191,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
             [key]: {
               input: Number(pInput) || 0,
               cacheRead: Number(pCacheRead) || 0,
-              cacheWrite: Number(pInput) || 0,
+              cacheWrite: Number(pCacheWrite) || 0,
               output: Number(pOutput) || 0,
             },
           },
@@ -197,6 +200,15 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '保存单价失败');
       return `已保存 ${key} 单价并重算历史费用（更新 ${data.recalc?.updated ?? 0} 条记录）`;
+    });
+  }
+
+  async function handleRecalcCosts() {
+    await runAction(async () => {
+      const res = await fetch('/api/pricing/recalc', { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || '重算失败');
+      return `已按最新价表重算参考费用（更新 ${data.recalc?.updated ?? 0} 条，保护手工/导入 ${data.recalc?.skippedProtected ?? 0} 条）`;
     });
   }
 
@@ -410,6 +422,13 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
                   </select>
                 </label>
                 <label className="span-2">
+                  <span>输入 Token 口径</span>
+                  <select value={impMode} onChange={(e) => setImpMode(e.target.value as typeof impMode)}>
+                    <option value="disjoint">互斥口径（input_tokens 不含缓存，如 Claude / ccusage）</option>
+                    <option value="inclusive-input">包含缓存口径（input_tokens 已含 cache_read，如 OpenAI / Cursor 账单）</option>
+                  </select>
+                </label>
+                <label className="span-2">
                   <span>选择文件或直接粘贴内容</span>
                   <input
                     type="file"
@@ -507,13 +526,20 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
                   <span>缓存读取 ($ / 1M)</span>
                   <input type="number" step="0.01" min="0" value={pCacheRead} onChange={(e) => setPCacheRead(e.target.value)} />
                 </label>
-                <label className="span-2">
+                <label>
+                  <span>缓存写入 ($ / 1M)</span>
+                  <input type="number" step="0.01" min="0" value={pCacheWrite} onChange={(e) => setPCacheWrite(e.target.value)} />
+                </label>
+                <label>
                   <span>输出 ($ / 1M)</span>
                   <input type="number" step="0.01" min="0" value={pOutput} onChange={(e) => setPOutput(e.target.value)} />
                 </label>
-                <div className="span-2">
+                <div className="span-2 action-row">
                   <button type="submit" className="btn btn-primary" disabled={busy}>
                     保存单价并重算历史费用
+                  </button>
+                  <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleRecalcCosts}>
+                    按最新价表重算全部参考费
                   </button>
                 </div>
               </form>
@@ -543,11 +569,24 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
                             type="button"
                             onClick={() => {
                               setPModel(m.model);
-                              const existing = live.pricing?.models?.[m.model.toLowerCase()];
-                              if (existing) {
-                                setPInput(String(existing.input));
-                                setPCacheRead(String(existing.cacheRead));
-                                setPOutput(String(existing.output));
+                              const modelsMap = live.pricing?.models || {};
+                              const lower = m.model.toLowerCase().trim();
+                              let matched = modelsMap[lower];
+                              if (!matched) {
+                                let bestKey = '';
+                                for (const [k, v] of Object.entries(modelsMap)) {
+                                  const lk = k.toLowerCase();
+                                  if (lower.startsWith(lk) && lk.length > bestKey.length) {
+                                    bestKey = lk;
+                                    matched = v;
+                                  }
+                                }
+                              }
+                              if (matched) {
+                                setPInput(String(matched.input));
+                                setPCacheRead(String(matched.cacheRead));
+                                setPCacheWrite(String(matched.cacheWrite ?? matched.input));
+                                setPOutput(String(matched.output));
                               }
                             }}
                           >
@@ -565,7 +604,7 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
           {tab === 'proxy' && (
             <div className="stack">
               <p className="card-sub">
-                启动本地代理 <code>npm run proxy</code>（仅监听 <code>{proxyBase}</code>），将自建 Agent 或脚本的 <code>BASE_URL</code> 指向对应路径即可自动记录每次 API 调用的精确 Token：
+                启动本地代理 <code>npm run proxy</code>（仅监听 <code>{proxyBase}</code>），将自建 Agent 或脚本的 <code>BASE_URL</code> 指向对应路径即可自动记录每次 API 调用的精确 Token。<strong>注意：请勿对已开启本地日志采集的工具（Claude Code / Codex / DeepSeek Harness）同时配置本地代理，避免双轨重复记账。</strong>
               </p>
               <div className="code-block">
                 <div className="code-title">OpenAI / DeepSeek / OpenRouter 兼容示例</div>

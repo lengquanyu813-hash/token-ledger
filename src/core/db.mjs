@@ -126,9 +126,15 @@ export function openLedgerDb(dbPath) {
   db.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
   db.exec(SCHEMA_SQL);
 
-  const selectExistingStmt = db.prepare(
-    'SELECT id, total_tokens, output_tokens, input_tokens FROM usage_events WHERE event_key = ?'
-  );
+  const selectExistingStmt = db.prepare(`
+    SELECT
+      id, occurred_at, local_date, agent, agent_display_name, source,
+      provider, model, session_hash,
+      input_tokens, cache_read_tokens, cache_write_tokens,
+      output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
+    FROM usage_events
+    WHERE event_key = ?
+  `);
 
   const insertStmt = db.prepare(`
     INSERT INTO usage_events (
@@ -152,6 +158,7 @@ export function openLedgerDb(dbPath) {
       agent_display_name = @agent_display_name,
       provider = @provider,
       model = @model,
+      session_hash = @session_hash,
       input_tokens = @input_tokens,
       cache_read_tokens = @cache_read_tokens,
       cache_write_tokens = @cache_write_tokens,
@@ -161,6 +168,8 @@ export function openLedgerDb(dbPath) {
       estimated_cost_usd = @estimated_cost_usd,
       ingested_at = @ingested_at
     WHERE event_key = @event_key
+      AND source = @source
+      AND source NOT IN ('manual', 'import')
   `);
 
   const getCheckpointStmt = db.prepare(
@@ -180,14 +189,35 @@ export function openLedgerDb(dbPath) {
     VALUES (@started_at, @finished_at, @status, @collector, @files_scanned, @events_upserted, @tokens_added, @diagnostics, @error_message)
   `);
 
-  function upsertEvents(events) {
+  function hasEventChanged(existing, row) {
+    return (
+      existing.occurred_at !== row.occurred_at ||
+      existing.local_date !== row.local_date ||
+      existing.agent !== row.agent ||
+      existing.agent_display_name !== row.agent_display_name ||
+      existing.provider !== row.provider ||
+      existing.model !== row.model ||
+      (existing.session_hash ?? null) !== (row.session_hash ?? null) ||
+      existing.input_tokens !== row.input_tokens ||
+      existing.cache_read_tokens !== row.cache_read_tokens ||
+      existing.cache_write_tokens !== row.cache_write_tokens ||
+      existing.output_tokens !== row.output_tokens ||
+      existing.reasoning_tokens !== row.reasoning_tokens ||
+      existing.total_tokens !== row.total_tokens ||
+      (existing.estimated_cost_usd ?? null) !== (row.estimated_cost_usd ?? null)
+    );
+  }
+
+  function upsertEvents(events, options = {}) {
+    const force = Boolean(options?.force);
     if (!events || events.length === 0) {
-      return { inserted: 0, updated: 0, tokensAdded: 0 };
+      return { inserted: 0, updated: 0, tokensAdded: 0, tokensDelta: 0 };
     }
     const now = new Date().toISOString();
     let inserted = 0;
     let updated = 0;
     let tokensAdded = 0;
+    let tokensDelta = 0;
 
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -224,29 +254,47 @@ export function openLedgerDb(dbPath) {
           insertStmt.run(row);
           inserted++;
           tokensAdded += row.total_tokens;
-        } else if (
-          row.total_tokens > existing.total_tokens ||
-          row.output_tokens > existing.output_tokens
-        ) {
-          updateStmt.run({
-            event_key: row.event_key,
-            occurred_at: row.occurred_at,
-            local_date: row.local_date,
-            agent: row.agent,
-            agent_display_name: row.agent_display_name,
-            provider: row.provider,
-            model: row.model,
-            input_tokens: row.input_tokens,
-            cache_read_tokens: row.cache_read_tokens,
-            cache_write_tokens: row.cache_write_tokens,
-            output_tokens: row.output_tokens,
-            reasoning_tokens: row.reasoning_tokens,
-            total_tokens: row.total_tokens,
-            estimated_cost_usd: row.estimated_cost_usd,
-            ingested_at: row.ingested_at,
-          });
-          updated++;
-          tokensAdded += Math.max(0, row.total_tokens - existing.total_tokens);
+          tokensDelta += row.total_tokens;
+        } else {
+          // Never overwrite user-authored manual or imported rows via collector/ingest upsert
+          if (existing.source === 'manual' || existing.source === 'import') {
+            continue;
+          }
+          if (existing.source !== row.source) {
+            continue;
+          }
+
+          const shouldUpdate = force
+            ? hasEventChanged(existing, row)
+            : row.total_tokens > existing.total_tokens || row.output_tokens > existing.output_tokens;
+
+          if (shouldUpdate) {
+            const res = updateStmt.run({
+              event_key: row.event_key,
+              source: row.source,
+              occurred_at: row.occurred_at,
+              local_date: row.local_date,
+              agent: row.agent,
+              agent_display_name: row.agent_display_name,
+              provider: row.provider,
+              model: row.model,
+              session_hash: row.session_hash,
+              input_tokens: row.input_tokens,
+              cache_read_tokens: row.cache_read_tokens,
+              cache_write_tokens: row.cache_write_tokens,
+              output_tokens: row.output_tokens,
+              reasoning_tokens: row.reasoning_tokens,
+              total_tokens: row.total_tokens,
+              estimated_cost_usd: row.estimated_cost_usd,
+              ingested_at: row.ingested_at,
+            });
+            if (Number(res.changes || 0) > 0) {
+              const delta = row.total_tokens - existing.total_tokens;
+              updated++;
+              tokensAdded += Math.max(0, delta);
+              tokensDelta += delta;
+            }
+          }
         }
       }
       db.exec('COMMIT');
@@ -255,7 +303,7 @@ export function openLedgerDb(dbPath) {
       throw err;
     }
 
-    return { inserted, updated, tokensAdded };
+    return { inserted, updated, tokensAdded, tokensDelta };
   }
 
   function getFileCheckpoint(collector, filePath) {
@@ -329,12 +377,14 @@ export function openLedgerDb(dbPath) {
     return db.prepare('SELECT * FROM usage_events WHERE id = ?').get(Number(res.lastInsertRowid));
   }
 
-  function updateManualEvent(id, patch, timezone = 'Asia/Shanghai') {
+  function updateManualEvent(id, patch, timezone = 'Asia/Shanghai', pricing = null) {
     const existing = db.prepare("SELECT * FROM usage_events WHERE id = ? AND source = 'manual'").get(id);
     if (!existing) return null;
 
     const occurredAt = patch.occurred_at ?? existing.occurred_at;
     const localDate = patch.local_date ?? (patch.occurred_at ? toLocalDate(occurredAt, timezone) : existing.local_date);
+    const nextProvider = patch.provider ?? existing.provider;
+    const nextModel = patch.model ?? existing.model;
     const norm = normalizeTokens({
       input: patch.input_tokens ?? existing.input_tokens,
       cacheRead: patch.cache_read_tokens ?? existing.cache_read_tokens,
@@ -343,6 +393,18 @@ export function openLedgerDb(dbPath) {
       reasoning: patch.reasoning_tokens ?? existing.reasoning_tokens,
       mode: 'disjoint',
     });
+
+    let nextCost = existing.estimated_cost_usd;
+    if (patch.estimated_cost_usd !== undefined) {
+      nextCost = patch.estimated_cost_usd === null || patch.estimated_cost_usd === ''
+        ? null
+        : Number(patch.estimated_cost_usd);
+    } else if (pricing) {
+      nextCost = estimateCostUsd(nextModel, norm, pricing, null, {
+        provider: nextProvider,
+        skipLongContext: true,
+      });
+    }
 
     db.prepare(`
       UPDATE usage_events SET
@@ -368,10 +430,10 @@ export function openLedgerDb(dbPath) {
       local_date: localDate,
       agent: patch.agent ?? existing.agent,
       agent_display_name: patch.agent_display_name ?? patch.agent ?? existing.agent_display_name,
-      provider: patch.provider ?? existing.provider,
-      model: patch.model ?? existing.model,
+      provider: nextProvider,
+      model: nextModel,
       ...norm,
-      estimated_cost_usd: patch.estimated_cost_usd !== undefined ? patch.estimated_cost_usd : existing.estimated_cost_usd,
+      estimated_cost_usd: Number.isFinite(nextCost) ? nextCost : null,
       note: patch.note !== undefined ? patch.note : existing.note,
       ingested_at: new Date().toISOString(),
     });
@@ -431,20 +493,35 @@ export function openLedgerDb(dbPath) {
     return db.prepare('SELECT * FROM agent_metadata ORDER BY agent ASC').all();
   }
 
-  function recalculateCosts(pricing) {
+  function recalculateCosts(pricing, { includeExplicitManualImport = false } = {}) {
     const rows = db
       .prepare(`
-        SELECT id, occurred_at, model, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
+        SELECT id, occurred_at, source, provider, model, input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens, estimated_cost_usd
         FROM usage_events
       `)
       .all();
     const updStmt = db.prepare('UPDATE usage_events SET estimated_cost_usd = ? WHERE id = ?');
     let updated = 0;
+    let skippedProtected = 0;
 
     db.exec('BEGIN IMMEDIATE');
     try {
       for (const r of rows) {
-        const nextCost = estimateCostUsd(r.model, r, pricing, r.occurred_at);
+        const isManualOrImport = r.source === 'manual' || r.source === 'import';
+        if (isManualOrImport && !includeExplicitManualImport && r.estimated_cost_usd !== null) {
+          skippedProtected++;
+          continue;
+        }
+        const nextCost = estimateCostUsd(
+          r.model,
+          r,
+          pricing,
+          isManualOrImport ? null : r.occurred_at,
+          {
+            provider: r.provider,
+            skipLongContext: isManualOrImport,
+          }
+        );
         if (nextCost !== r.estimated_cost_usd) {
           updStmt.run(nextCost, r.id);
           updated++;
@@ -456,7 +533,7 @@ export function openLedgerDb(dbPath) {
       throw err;
     }
 
-    return { totalScanned: rows.length, updated };
+    return { totalScanned: rows.length, updated, skippedProtected };
   }
 
   function safeBackupDb(destPath) {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import type { CurrencyCode, DashboardFilter, ModelSummary } from '../types.ts';
 import {
+  DEFAULT_CNY_RATE,
   formatCurrency,
   formatExact,
   formatTokens,
@@ -15,6 +16,8 @@ interface Props {
   filter: DashboardFilter;
   selectedAgentName: string | null;
   currency: CurrencyCode;
+  pricingUpdatedAt?: string;
+  fxCnyPerUsd?: number;
   onToggleCurrency: () => void;
   onSelectModel: (model: string) => void;
   onClose: () => void;
@@ -35,6 +38,8 @@ export const CostBreakdownModal: React.FC<Props> = ({
   filter,
   selectedAgentName,
   currency,
+  pricingUpdatedAt,
+  fxCnyPerUsd = DEFAULT_CNY_RATE,
   onToggleCurrency,
   onSelectModel,
   onClose,
@@ -108,6 +113,12 @@ export const CostBreakdownModal: React.FC<Props> = ({
               <span>{scopeParts.join(' · ')}</span>
               <span className="dot-sep" />
               <span>已计价 {pricedCount} / {models.length} 个模型</span>
+              {summary.unpricedTokens > 0 && (
+                <>
+                  <span className="dot-sep" />
+                  <span>未计价 {formatTokens(summary.unpricedTokens)}</span>
+                </>
+              )}
             </div>
           </div>
 
@@ -143,15 +154,15 @@ export const CostBreakdownModal: React.FC<Props> = ({
 
         <div className="cost-summary-strip">
           <div className="cost-summary-box cost-summary-primary">
-            <span className="cost-summary-label">官方参考总花费</span>
+            <span className="cost-summary-label">公开 API 参考总估费</span>
             <strong className="cost-summary-value num-display">
-              {formatCurrency(totalCostUsd, currency)}
+              {formatCurrency(totalCostUsd, currency, fxCnyPerUsd)}
             </strong>
           </div>
           <div className="cost-summary-box">
-            <span className="cost-summary-label">活跃日均花费</span>
+            <span className="cost-summary-label">活跃日均参考估费</span>
             <strong className="cost-summary-value mono">
-              {formatCurrency(dailyAvgUsd, currency)}
+              {formatCurrency(dailyAvgUsd, currency, fxCnyPerUsd)}
             </strong>
           </div>
           <div className="cost-summary-box">
@@ -163,7 +174,11 @@ export const CostBreakdownModal: React.FC<Props> = ({
         </div>
 
         <div className="cost-toolbar">
-          <span className="cost-toolbar-note">按官方公开 API 定价估算（含缓存读取折扣与阶梯价）</span>
+          <span className="cost-toolbar-note">
+            按厂商公开 API 价目参考估算（非实际账单，不含订阅/免费额度/区域差价）
+            {currency === 'CNY' ? ` · 汇率 1 USD = ¥${fxCnyPerUsd}` : ''}
+            {pricingUpdatedAt ? ` · 价表 ${pricingUpdatedAt}` : ''}
+          </span>
           <div className="pill-group pill-group-sm" role="group" aria-label="排序方式">
             <button
               type="button"
@@ -220,7 +235,7 @@ export const CostBreakdownModal: React.FC<Props> = ({
 
                       <div className="cost-model-amount">
                         <strong className={`mono ${cost === null ? 'cost-unpriced' : 'cost-money'}`}>
-                          {cost === null ? '未定价' : formatCurrency(cost, currency)}
+                          {cost === null ? '未定价' : formatCurrency(cost, currency, fxCnyPerUsd)}
                         </strong>
                         <span className="cost-share-pct mono">
                           {cost === null ? '—' : `${sharePct.toFixed(1)}%`}
@@ -239,7 +254,8 @@ export const CostBreakdownModal: React.FC<Props> = ({
                       <div className="cost-token-chips mono">
                         <span>总计 {formatTokens(m.totalTokens)}</span>
                         <span>输入 {formatTokens(m.inputTokens)}</span>
-                        <span>缓存 {formatTokens(m.cacheReadTokens + m.cacheWriteTokens)}</span>
+                        <span>缓存读 {formatTokens(m.cacheReadTokens)}</span>
+                        {m.cacheWriteTokens > 0 && <span>缓存写 {formatTokens(m.cacheWriteTokens)}</span>}
                         <span>输出 {formatTokens(m.outputTokens)}</span>
                         <span>{formatExact(m.events)} 次</span>
                       </div>
