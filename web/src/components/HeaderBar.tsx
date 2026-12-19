@@ -9,6 +9,7 @@ interface Props {
   modelOptions: string[];
   showCost: boolean;
   onToggleCost: () => void;
+  onOpenCostDetail: () => void;
   currency: CurrencyCode;
   onToggleCurrency: () => void;
   theme: 'dark' | 'light';
@@ -35,6 +36,7 @@ export const HeaderBar: React.FC<Props> = ({
   modelOptions,
   showCost,
   onToggleCost,
+  onOpenCostDetail,
   currency,
   onToggleCurrency,
   theme,
@@ -86,13 +88,24 @@ export const HeaderBar: React.FC<Props> = ({
           </button>
 
           {showCost && (
-            <button
-              className="btn btn-glass btn-icon-text"
-              onClick={onToggleCurrency}
-              title="切换人民币 / 美元"
-            >
-              {currency === 'CNY' ? '¥→$' : '$→¥'}
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-glass btn-cost-detail"
+                onClick={onOpenCostDetail}
+                title="查看具体每个模型的官方估算花费"
+              >
+                模型花费
+              </button>
+              <button
+                type="button"
+                className="btn btn-glass btn-icon-text"
+                onClick={onToggleCurrency}
+                title="切换人民币 / 美元"
+              >
+                {currency === 'CNY' ? '¥→$' : '$→¥'}
+              </button>
+            </>
           )}
 
           {mode === 'live' && (

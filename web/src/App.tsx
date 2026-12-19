@@ -9,12 +9,14 @@ import { BreakdownPanels } from './components/BreakdownPanels.tsx';
 import { ActivityHeatmap } from './components/ActivityHeatmap.tsx';
 import { AgentTable } from './components/AgentTable.tsx';
 import { ManageDrawer } from './components/ManageDrawer.tsx';
+import { CostBreakdownModal } from './components/CostBreakdownModal.tsx';
 
 export const App: React.FC = () => {
   const [loaded, setLoaded] = useState<LoadedDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [manageOpen, setManageOpen] = useState(false);
+  const [costDetailOpen, setCostDetailOpen] = useState(false);
   const [showCost, setShowCost] = useState(false);
   const [currency, setCurrency] = useState<CurrencyCode>('CNY');
   const [toast, setToast] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
@@ -155,6 +157,7 @@ export const App: React.FC = () => {
         modelOptions={derived.allModelOptions}
         showCost={showCost}
         onToggleCost={() => setShowCost((v) => !v)}
+        onOpenCostDetail={() => setCostDetailOpen(true)}
         currency={currency}
         onToggleCurrency={() => setCurrency((c) => (c === 'CNY' ? 'USD' : 'CNY'))}
         theme={theme}
@@ -171,6 +174,7 @@ export const App: React.FC = () => {
           agents={derived.agents}
           showCost={showCost}
           currency={currency}
+          onOpenCostDetail={() => setCostDetailOpen(true)}
           onSelectAgent={(id) =>
             setFilter((prev) => ({ ...prev, agent: prev.agent === id ? 'all' : id }))
           }
@@ -191,6 +195,7 @@ export const App: React.FC = () => {
           selectedModel={filter.model}
           showCost={showCost}
           currency={currency}
+          onOpenCostDetail={() => setCostDetailOpen(true)}
           onSelectAgent={(id) => setFilter((prev) => ({ ...prev, agent: id }))}
           onSelectModel={(model) => setFilter((prev) => ({ ...prev, model }))}
         />
@@ -203,6 +208,22 @@ export const App: React.FC = () => {
       <footer className="footer-note">
         <span>Token Ledger</span>
       </footer>
+
+      <CostBreakdownModal
+        open={costDetailOpen}
+        models={derived.models}
+        summary={derived.summary}
+        filter={filter}
+        selectedAgentName={
+          filter.agent === 'all'
+            ? null
+            : derived.allAgentOptions.find((a) => a.id === filter.agent)?.name || filter.agent
+        }
+        currency={currency}
+        onToggleCurrency={() => setCurrency((c) => (c === 'CNY' ? 'USD' : 'CNY'))}
+        onSelectModel={(model) => setFilter((prev) => ({ ...prev, model }))}
+        onClose={() => setCostDetailOpen(false)}
+      />
 
       {loaded.mode === 'live' && loaded.live && (
         <ManageDrawer

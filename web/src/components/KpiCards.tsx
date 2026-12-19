@@ -13,10 +13,11 @@ interface Props {
   agents: AgentWithModels[];
   showCost: boolean;
   currency: CurrencyCode;
+  onOpenCostDetail: () => void;
   onSelectAgent: (id: string) => void;
 }
 
-export const KpiCards: React.FC<Props> = ({ summary, showCost, currency }) => {
+export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenCostDetail }) => {
   return (
     <section className="kpi-grid">
       <div className="glass-card kpi-card kpi-hero" title={`精确值：${formatExact(summary.totalTokens)}`}>
@@ -56,15 +57,23 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency }) => {
       </div>
 
       {showCost ? (
-        <div className="glass-card kpi-card kpi-cost-card">
-          <div className="kpi-label">参考费用</div>
+        <button
+          type="button"
+          className="glass-card kpi-card kpi-cost-card kpi-cost-trigger"
+          onClick={onOpenCostDetail}
+          aria-label="查看具体每个模型的花费明细"
+        >
+          <div className="kpi-cost-top">
+            <span className="kpi-label">参考费用</span>
+            <span className="kpi-cost-cta">各模型明细 ▸</span>
+          </div>
           <div className="kpi-value num-display">{formatCurrency(summary.estimatedCostUsd, currency)}</div>
           <div className="kpi-meta">
             <span>{summary.activeAgents} 个 Agent</span>
             <span className="dot-sep" />
             <span>{summary.activeDays} 天</span>
           </div>
-        </div>
+        </button>
       ) : (
         <div className="glass-card kpi-card">
           <div className="kpi-label">活跃周期</div>

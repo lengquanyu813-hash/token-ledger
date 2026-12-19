@@ -11,6 +11,7 @@ interface Props {
   selectedModel: string;
   showCost: boolean;
   currency: CurrencyCode;
+  onOpenCostDetail: () => void;
   onSelectAgent: (id: string) => void;
   onSelectModel: (model: string) => void;
 }
@@ -25,6 +26,7 @@ export const BreakdownPanels: React.FC<Props> = ({
   selectedModel,
   showCost,
   currency,
+  onOpenCostDetail,
   onSelectAgent,
   onSelectModel,
 }) => {
@@ -141,11 +143,18 @@ export const BreakdownPanels: React.FC<Props> = ({
             <h2>模型消耗</h2>
             <span className="quiet-stat mono">{models.length} 个</span>
           </div>
-          {selectedModel !== 'all' && (
-            <button type="button" className="btn-link-clear" onClick={() => onSelectModel('all')}>
-              查看全部
-            </button>
-          )}
+          <div className="card-header-actions">
+            {showCost && models.length > 0 && (
+              <button type="button" className="btn-link-clear" onClick={onOpenCostDetail}>
+                按花费明细 ▸
+              </button>
+            )}
+            {selectedModel !== 'all' && (
+              <button type="button" className="btn-link-clear" onClick={() => onSelectModel('all')}>
+                查看全部
+              </button>
+            )}
+          </div>
         </div>
 
         {models.length === 0 ? (
