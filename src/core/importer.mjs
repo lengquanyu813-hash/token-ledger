@@ -225,12 +225,12 @@ export function importRecords(ledger, records, options = {}) {
     UPDATE usage_events
     SET superseded_by_batch_id = ?
     WHERE agent = ? AND local_date = ?
-      AND (source = 'local-log' OR (source = 'import' AND import_batch_id != ?))
+      AND (source IN ('local-log', 'api-proxy', 'api-ingest') OR (source = 'import' AND import_batch_id != ?))
       AND superseded_by_batch_id IS NULL
   `);
 
   const insertEventStmt = db.prepare(`
-    INSERT OR IGNORE INTO usage_events (
+    INSERT ${strategy === 'skip-overlap' ? 'OR IGNORE' : ''} INTO usage_events (
       event_key, occurred_at, local_date, agent, agent_display_name, source,
       provider, model, session_hash,
       input_tokens, cache_read_tokens, cache_write_tokens, output_tokens, reasoning_tokens, total_tokens,
@@ -266,6 +266,11 @@ export function importRecords(ledger, records, options = {}) {
         reasoning: rec.reasoning_tokens,
         mode: rec.mode || mode || 'disjoint',
       });
+      if (strategy === 'replace-range' && (norm.total_tokens <= 0 || !agent ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(localDate) ||
+          !Number.isFinite(Date.parse(localDate)) || new Date(localDate).toISOString().slice(0, 10) !== localDate)) {
+        throw new Error('覆盖数据含无效行，已取消本批次。行号 ' + (i + 1));
+      }
       if (norm.total_tokens <= 0) {
         skippedCount++;
         continue;
@@ -286,7 +291,9 @@ export function importRecords(ledger, records, options = {}) {
         }
       }
 
-      const eventKey = rec.event_key || `import:${batchId}:${i}:${agent}:${localDate}:${model}`;
+      const eventKey = strategy === 'replace-range' && rec.event_key
+        ? `import:${batchId}:key:${rec.event_key}`
+        : rec.event_key || `import:${batchId}:${i}:${agent}:${localDate}:${model}`;
       const provider = rec.provider || 'custom';
       const costUsd = rec.estimated_cost_usd !== null && rec.estimated_cost_usd !== undefined
         ? Number(rec.estimated_cost_usd)
@@ -356,6 +363,9 @@ export function rollbackImportBatch(ledger, batchId) {
 
   db.exec('BEGIN IMMEDIATE');
   try {
+    if (db.prepare('SELECT 1 FROM usage_events WHERE import_batch_id = ? AND superseded_by_batch_id IS NOT NULL').get(batchId)) {
+      throw new Error('请先回滚覆盖该批次的后续导入');
+    }
     const delRes = db.prepare('DELETE FROM usage_events WHERE import_batch_id = ?').run(batchId);
     deletedCount = Number(delRes.changes || 0);
 

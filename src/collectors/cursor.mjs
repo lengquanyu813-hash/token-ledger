@@ -1,3 +1,4 @@
+import { missingStatus } from './jsonl.mjs';
 import fs from 'node:fs';
 import { estimateCostUsd } from '../core/config.mjs';
 import { withReadOnlySqliteCopy } from '../core/db.mjs';
@@ -41,7 +42,7 @@ export const cursorCollector = {
     if (!stateDbPath || !fs.existsSync(stateDbPath)) {
       return {
         collector: this.id,
-        status: 'ok',
+        status: missingStatus(db, this.id),
         filesScanned: 0,
         filesSkipped: 0,
         eventsUpserted: 0,
@@ -73,6 +74,7 @@ export const cursorCollector = {
     let zeroTokenCount = 0;
     const events = [];
 
+    let malformedLines = 0;
     withReadOnlySqliteCopy(stateDbPath, (roDb) => {
       const hasTable = roDb
         .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='cursorDiskKV'")
@@ -88,7 +90,12 @@ export const cursorCollector = {
         let obj;
         try {
           obj = JSON.parse(row.value);
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+            malformedLines++;
+            continue;
+          }
         } catch {
+          malformedLines++;
           continue;
         }
         const tc = obj?.tokenCount;
@@ -140,6 +147,7 @@ export const cursorCollector = {
     db.setFileCheckpoint(this.id, stateDbPath, totalSize, maxMtime);
 
     const diagnostics = [];
+    if (malformedLines) diagnostics.push('Skipped ' + malformedLines + ' unreadable Cursor bubbles');
     if (zeroTokenCount > 0) {
       diagnostics.push(
         `Skipped ${zeroTokenCount} zero-token Cursor bubble(s) (subscription/cloud-billed turns may report 0 locally; use CSV import if needed)`
@@ -148,7 +156,7 @@ export const cursorCollector = {
 
     return {
       collector: this.id,
-      status: 'ok',
+      status: malformedLines ? 'partial' : 'ok',
       filesScanned: 1,
       filesSkipped: 0,
       eventsUpserted,

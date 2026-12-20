@@ -1,3 +1,4 @@
+import { missingStatus, readJsonl } from './jsonl.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { estimateCostUsd } from '../core/config.mjs';
@@ -15,7 +16,7 @@ function inferProvider(model) {
   return 'unknown';
 }
 
-function walkJsonlFiles(rootDir) {
+function walkJsonlFiles(rootDir, onError) {
   const out = [];
   if (!rootDir || !fs.existsSync(rootDir)) return out;
   const stack = [rootDir];
@@ -25,6 +26,7 @@ function walkJsonlFiles(rootDir) {
     try {
       entries = fs.readdirSync(cur, { withFileTypes: true });
     } catch {
+      onError();
       continue;
     }
     for (const ent of entries) {
@@ -49,7 +51,7 @@ export const claudeCodeCollector = {
     if (!projectsDir || !fs.existsSync(projectsDir)) {
       return {
         collector: this.id,
-        status: 'ok',
+        status: missingStatus(db, this.id),
         filesScanned: 0,
         filesSkipped: 0,
         eventsUpserted: 0,
@@ -58,7 +60,9 @@ export const claudeCodeCollector = {
       };
     }
 
-    const files = walkJsonlFiles(projectsDir);
+    let readErrors = 0;
+    const files = walkJsonlFiles(projectsDir, () => readErrors++);
+    let incrementalFiles = 0;
     let filesScanned = 0;
     let filesSkipped = 0;
     let eventsUpserted = 0;
@@ -70,6 +74,7 @@ export const claudeCodeCollector = {
       try {
         stat = fs.statSync(filePath);
       } catch {
+        readErrors++;
         continue;
       }
 
@@ -80,10 +85,14 @@ export const claudeCodeCollector = {
       }
 
       filesScanned++;
+      const before = malformedLines;
+      let chunk;
       let content;
       try {
-        content = fs.readFileSync(filePath, 'utf8');
+        chunk = readJsonl(db, this.id, filePath, stat, force ? null : cp);
+        content = chunk.text;
       } catch {
+        readErrors++;
         continue;
       }
 
@@ -97,6 +106,10 @@ export const claudeCodeCollector = {
         let obj;
         try {
           obj = JSON.parse(line);
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+            malformedLines++;
+            continue;
+          }
         } catch {
           malformedLines++;
           continue;
@@ -115,7 +128,7 @@ export const claudeCodeCollector = {
         });
         if (norm.total_tokens <= 0) continue;
 
-        const msgId = obj?.message?.id || obj?.requestId || `${fileHash}:${idx}`;
+        const msgId = obj?.message?.id || obj?.requestId || `${fileHash}:${chunk.lineOffset + idx}`;
         const eventKey = `claude:${msgId}`;
         const model = obj?.message?.model || obj?.model || 'unknown';
         const provider = inferProvider(model);
@@ -157,18 +170,26 @@ export const claudeCodeCollector = {
         tokensAdded += res.tokensAdded;
       }
 
+      if (chunk?.lineOffset) incrementalFiles++;
       db.setFileCheckpoint(this.id, filePath, stat.size, Math.floor(stat.mtimeMs));
+      if (before === malformedLines) chunk?.save(lines.length);
     }
 
     const diagnostics = [];
+    if (readErrors) diagnostics.push('Failed to read ' + readErrors + ' file(s) or directories');
+    if (!filesScanned && !filesSkipped && missingStatus(db, this.id) === 'partial') {
+      readErrors++;
+      diagnostics.push('Previously tracked logs are no longer available');
+    }
     if (malformedLines > 0) {
       diagnostics.push(`Skipped ${malformedLines} malformed/partial JSONL line(s)`);
     }
 
     return {
       collector: this.id,
-      status: 'ok',
+      status: readErrors || malformedLines ? 'partial' : 'ok',
       filesScanned,
+      incrementalFiles,
       filesSkipped,
       eventsUpserted,
       tokensAdded,

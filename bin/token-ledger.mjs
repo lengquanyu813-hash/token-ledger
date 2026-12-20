@@ -67,6 +67,13 @@ async function main() {
     if (cmd === 'sync') {
       const only = values.only ? values.only.split(',').map((s) => s.trim()).filter(Boolean) : null;
       const summary = await runSync({ db: ledger, config, pricing, only, force: values.force });
+      if (summary.status !== 'ok') {
+        console.error('Sync incomplete, snapshot unchanged:', summary.status,
+          summary.results.filter(r => r.status !== 'ok').map(r => r.collector).join(', '));
+        process.exitCode = 2;
+        ledger.close();
+        return;
+      }
       const exp = writeStatsSnapshot(ledger, config, values.out || config.exportPath);
       console.log(`Synced at ${summary.syncedAt}`);
       for (const r of summary.results) {

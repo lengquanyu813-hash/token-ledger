@@ -70,7 +70,7 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
       const pricing = loadPricing();
 
       const res1 = await claudeCodeCollector.collect({ db: ledger, config, pricing });
-      assert.equal(res1.status, 'ok');
+      assert.equal(res1.status, 'partial');
       assert.equal(res1.filesScanned, 1);
       assert.equal(res1.eventsUpserted, 1);
       assert.equal(res1.tokensAdded, 2002);
@@ -642,7 +642,7 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
       const pricing = loadPricing();
 
       const res = await antigravityCollector.collect({ db: ledger, config, pricing });
-      assert.equal(res.status, 'ok');
+      assert.equal(res.status, 'partial');
       assert.equal(res.eventsUpserted, 2);
       assert.equal(res.tokensAdded, 9190 + 1100);
 
@@ -785,7 +785,7 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
       const pricing = loadPricing();
 
       const res1 = await deepseekHarnessCollector.collect({ db: ledger, config, pricing });
-      assert.equal(res1.status, 'ok');
+      assert.equal(res1.status, 'partial');
       assert.equal(res1.filesScanned, 1);
       assert.equal(res1.eventsUpserted, 2);
       assert.equal(res1.tokensAdded, 25879 + 6500);
@@ -888,4 +888,66 @@ describe('Local Agent Collectors & Sync Orchestrator', () => {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+it('Codex deduplicates archived copies, resumes cumulative state, and falls back after rewrite', async () => {
+  const dir = makeTmpDir();
+  const db = openLedgerDb(path.join(dir, 'test.db'));
+  try {
+    const config = loadConfig({ collectors: { codex: { codexDir: dir } } });
+    const run = (force = false) => codexCollector.collect({ db, config, pricing: loadPricing(), force });
+    const head = JSON.stringify({ type: 'session_meta', payload: { id: 'one' } }) + '\n';
+    const usage = input_tokens => JSON.stringify({
+      timestamp: '2026-12-18T08:00:00Z', type: 'event_msg',
+      payload: { type: 'token_count', info: { total_token_usage: { input_tokens } } },
+    }) + '\n';
+    const live = path.join(dir, 'sessions', 'test.jsonl');
+    const archive = path.join(dir, 'archived_sessions', 'test.jsonl.zst');
+    assert.equal((await run()).status, 'ok');
+    fs.mkdirSync(path.dirname(live));
+    fs.mkdirSync(path.dirname(archive));
+    fs.writeFileSync(live, head + usage(100));
+    fs.writeFileSync(archive, zlib.zstdCompressSync(Buffer.from(head + usage(100))));
+    assert.equal((await run()).tokensAdded, 100);
+    fs.appendFileSync(live, usage(150) + usage(10));
+    const second = await run();
+    assert.equal(second.incrementalFiles, 1);
+    assert.equal(second.tokensAdded, 60);
+    assert.equal((await run(true)).tokensAdded, 0);
+    fs.writeFileSync(live, head + '\n' + usage(100) + usage(150) + usage(10) + usage(35));
+    const third = await run();
+    assert.equal(third.incrementalFiles, 0);
+    assert.equal(third.tokensAdded, 25);
+    assert.equal(db.db.prepare('SELECT SUM(total_tokens) AS n FROM usage_events').get().n, 185);
+    fs.unlinkSync(live);
+    fs.unlinkSync(archive);
+    assert.equal((await run()).status, 'partial');
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+it('append keeps original fallback line numbers and retries unfinished Antigravity logs', async () => {
+  const dir = makeTmpDir();
+  const db = openLedgerDb(path.join(dir, 'test.db'));
+  try {
+    const config = loadConfig({ collectors: { antigravity: { brainDir: dir } } });
+    const run = () => antigravityCollector.collect({ db, config, pricing: loadPricing() });
+    const file = path.join(dir, 'conv', '.system_generated', 'logs', 'transcript.jsonl');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '{"input_tokens":100}\n\n');
+    assert.equal((await run()).tokensAdded, 100);
+    fs.appendFileSync(file, '{"input_tokens":10}\n{"input_tokens":');
+    const res = await run();
+    assert.equal(res.status, 'partial');
+    assert.equal(res.incrementalFiles, 1);
+    assert.equal(res.tokensAdded, 10);
+    fs.appendFileSync(file, '5}\n');
+    assert.equal((await run()).tokensAdded, 5);
+    assert.equal(db.db.prepare('SELECT SUM(total_tokens) AS n FROM usage_events').get().n, 115);
+  } finally {
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

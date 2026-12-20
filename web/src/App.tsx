@@ -3,6 +3,8 @@ import type { CurrencyCode, DashboardFilter } from './types.ts';
 import { filterAndAggregate, formatTokens } from './utils/aggregate.ts';
 import { loadDashboardData, type LoadedDashboard } from './utils/dataSource.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
+import { PublicInsights } from './components/PublicInsights.tsx';
+import { PrivateInsights } from './components/PrivateInsights.tsx';
 import { KpiCards } from './components/KpiCards.tsx';
 import { TrendChart } from './components/TrendChart.tsx';
 import { BreakdownPanels } from './components/BreakdownPanels.tsx';
@@ -75,7 +77,9 @@ export const App: React.FC = () => {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         await fetchAll();
-        if (data.totalTokensAdded > 0) {
+        if (data.status && data.status !== 'ok') {
+          setToast({ type: 'error', text: data.status === 'busy' ? '已有同步任务运行中' : '采集未全部成功，已保留上次快照。请查看管理面板。' });
+        } else if (data.totalTokensAdded > 0) {
           setToast({
             type: 'ok',
             text: `同步完成：新增 +${formatTokens(data.totalTokensAdded)} Token`,
@@ -180,6 +184,8 @@ export const App: React.FC = () => {
           }
         />
 
+        <PublicInsights snapshot={loaded.stats} />
+        {loaded.mode === 'live' && <PrivateInsights generation={loaded.stats.generatedAt} />}
         <TrendChart
           series={derived.series}
           agents={derived.agents}

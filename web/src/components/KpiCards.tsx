@@ -39,7 +39,7 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
             <strong className="mono">{formatTokens(summary.latestDayTokens)}</strong>
           </span>
           <span className="dot-sep" />
-          <span>日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
+          <span>活跃日均 <strong className="mono">{formatTokens(summary.dailyAvgTokens)}</strong></span>
         </div>
       </div>
 
@@ -47,7 +47,7 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
         <div className="kpi-label">缓存命中率</div>
         <div className="kpi-value num-display accent-cache">{summary.cacheHitRate.toFixed(1)}%</div>
         <div className="kpi-meta">
-          <span>输入 <strong className="mono">{formatTokens(summary.inputTokens)}</strong></span>
+          <span>非缓存输入 <strong className="mono">{formatTokens(summary.inputTokens)}</strong></span>
           <span className="dot-sep" />
           <span>缓存读 <strong className="mono">{formatTokens(summary.cacheReadTokens)}</strong></span>
           {summary.cacheWriteTokens > 0 && (
@@ -67,10 +67,10 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
             <>
               <span>思考 <strong className="mono">{formatTokens(summary.reasoningTokens)}</strong></span>
               <span className="dot-sep" />
-              <span><strong className="mono">{formatTokens(summary.totalEvents)}</strong> 次</span>
+              <span><strong className="mono">{formatTokens(summary.totalEvents)}</strong> 条记录</span>
             </>
           ) : (
-            <span><strong className="mono">{formatExact(summary.totalEvents)}</strong> 次调用</span>
+            <span><strong className="mono">{formatExact(summary.totalEvents)}</strong> 条记录</span>
           )}
         </div>
       </div>
@@ -80,15 +80,15 @@ export const KpiCards: React.FC<Props> = ({ summary, showCost, currency, onOpenC
           type="button"
           className="glass-card kpi-card kpi-cost-card kpi-cost-trigger"
           onClick={onOpenCostDetail}
-          aria-label="查看具体每个模型的花费明细"
+          aria-label="查看各模型的 API 等价估算明细"
         >
           <div className="kpi-cost-top">
-            <span className="kpi-label">公开 API 参考费</span>
+            <span className="kpi-label">API 等价估算</span>
             <span className="kpi-cost-cta">各模型明细 ▸</span>
           </div>
           <div className="kpi-value num-display">{formatCurrency(summary.estimatedCostUsd, currency)}</div>
           <div className="kpi-meta">
-            <span>{summary.activeAgents} 个 Agent</span>
+            <span title="按已匹配参考价的 Token 占比计算，实际账单以服务商为准">计价覆盖 {summary.totalTokens ? ((1 - summary.unpricedTokens / summary.totalTokens) * 100).toFixed(2) + '%' : '—'}</span>
             <span className="dot-sep" />
             {summary.unpricedTokens > 0 ? (
               <span title={`尚有 ${formatExact(summary.unpricedTokens)} Token（${summary.unpricedEvents} 次）未匹配公开价，未计入此参考总额`}>

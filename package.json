@@ -1,6 +1,6 @@
 {
   "name": "token-ledger",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Local-first long-term AI Agent token ledger with SQLite persistence, local collectors, API proxy, and dual-mode interactive Web UI",
   "type": "module",
   "bin": {

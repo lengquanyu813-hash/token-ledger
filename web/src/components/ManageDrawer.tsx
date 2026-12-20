@@ -65,6 +65,8 @@ export const ManageDrawer: React.FC<Props> = ({ open, live, onClose, onRefresh }
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '同步失败');
+      if (data.status === 'busy') return '已有同步任务运行中';
+      if (data.status && data.status !== 'ok') return '本次采集不完整，未更新静态快照。请查看下方诊断。';
       return `同步完成：新增 ${formatExact(data.totalTokensAdded)} tokens，并已刷新静态快照`;
     });
   }

@@ -1,3 +1,4 @@
+import { missingStatus } from './jsonl.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -52,7 +53,7 @@ function decompressMultiFrameZstd(buf) {
   return { text: chunks.join('\n'), droppedFrames };
 }
 
-function walkSessionFiles(sessionsDir) {
+function walkSessionFiles(sessionsDir, onError) {
   const out = [];
   if (!sessionsDir || !fs.existsSync(sessionsDir)) return out;
   const stack = [sessionsDir];
@@ -62,6 +63,7 @@ function walkSessionFiles(sessionsDir) {
     try {
       entries = fs.readdirSync(cur, { withFileTypes: true });
     } catch {
+      onError();
       continue;
     }
     for (const ent of entries) {
@@ -100,7 +102,7 @@ export const deepseekHarnessCollector = {
     if (!dshDir || !fs.existsSync(dshDir)) {
       return {
         collector: this.id,
-        status: 'ok',
+        status: missingStatus(db, this.id),
         filesScanned: 0,
         filesSkipped: 0,
         eventsUpserted: 0,
@@ -110,7 +112,8 @@ export const deepseekHarnessCollector = {
     }
 
     const sessionsDir = path.join(dshDir, 'sessions');
-    const files = walkSessionFiles(sessionsDir);
+    let readErrors = 0;
+    const files = walkSessionFiles(sessionsDir, () => readErrors++);
 
     let filesScanned = 0;
     let filesSkipped = 0;
@@ -124,6 +127,7 @@ export const deepseekHarnessCollector = {
       try {
         stat = fs.statSync(filePath);
       } catch {
+        readErrors++;
         continue;
       }
 
@@ -157,6 +161,10 @@ export const deepseekHarnessCollector = {
         let obj;
         try {
           obj = JSON.parse(line);
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+            malformedLines++;
+            continue;
+          }
         } catch {
           malformedLines++;
           continue;
@@ -216,6 +224,11 @@ export const deepseekHarnessCollector = {
     }
 
     const diagnostics = [];
+    if (readErrors) diagnostics.push('Failed to read ' + readErrors + ' file(s) or directories');
+    if (!filesScanned && !filesSkipped && missingStatus(db, this.id) === 'partial') {
+      readErrors++;
+      diagnostics.push('Previously tracked logs are no longer available');
+    }
     if (malformedLines > 0) {
       diagnostics.push(`Skipped ${malformedLines} malformed/partial DeepSeek Harness line(s)`);
     }
@@ -225,7 +238,7 @@ export const deepseekHarnessCollector = {
 
     return {
       collector: this.id,
-      status: 'ok',
+      status: readErrors || malformedLines || droppedFrames ? 'partial' : 'ok',
       filesScanned,
       filesSkipped,
       eventsUpserted,

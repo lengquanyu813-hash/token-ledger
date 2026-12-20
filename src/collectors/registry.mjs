@@ -1,3 +1,4 @@
+import { dailyBackup } from '../core/backup.mjs';
 import fs from 'node:fs';
 import { claudeCodeCollector } from './claude-code.mjs';
 import { codexCollector } from './codex.mjs';
@@ -37,7 +38,7 @@ function acquireSyncLock(dbPath) {
         },
       };
     } catch (err) {
-      if (err?.code !== 'EEXIST') return null;
+      if (err?.code !== 'EEXIST') throw err;
       // Check if existing lock is stale (dead PID or expired)
       try {
         const stat = fs.statSync(lockPath);
@@ -47,7 +48,7 @@ function acquireSyncLock(dbPath) {
           const parsed = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
           holderPid = Number(parsed?.pid) || null;
         } catch {}
-        const stale = ageMs > SYNC_LOCK_STALE_MS || (holderPid && holderPid !== process.pid && !isPidAlive(holderPid));
+        const stale = (!holderPid && ageMs > SYNC_LOCK_STALE_MS) || (holderPid && holderPid !== process.pid && !isPidAlive(holderPid));
         if (stale) {
           fs.unlinkSync(lockPath);
           continue;
@@ -83,7 +84,7 @@ export async function runSync({ db, config, pricing, collectors = DEFAULT_COLLEC
   if (lock?.busy) {
     return {
       syncedAt: new Date().toISOString(),
-      skippedDueToLock: true,
+      status: 'busy', skippedDueToLock: true,
       holderPid: lock.holderPid,
       results: [],
       totalEventsUpserted: 0,
@@ -151,7 +152,12 @@ export async function runSync({ db, config, pricing, collectors = DEFAULT_COLLEC
       }
     }
 
+    const failures = results.filter(r => r.status === 'error').length;
+    const status = !results.length || failures === results.length ? 'error'
+      : results.some(r => r.status && r.status !== 'ok') ? 'partial' : 'ok';
+    if (status === 'ok') dailyBackup(db, config);
     return {
+      status,
       syncedAt: new Date().toISOString(),
       results,
       totalEventsUpserted,

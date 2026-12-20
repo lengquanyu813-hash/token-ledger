@@ -1,3 +1,4 @@
+import { privateInsights, annotate } from '../core/private-insights.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -131,6 +132,18 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
         return;
       }
 
+      if (pathname === '/api/private-insights' && (method === 'GET' || method === 'PUT')) {
+        if (method === 'PUT') {
+          if (!req.headers['content-type']?.startsWith('application/json')) {
+            sendJson(res, 415, { error: '需要 JSON' });
+            return;
+          }
+          annotate(db, await readJsonBody(req));
+        }
+        sendJson(res, 200, privateInsights(db, config, pricing));
+        return;
+      }
+
       // Live dashboard payload
       if (method === 'GET' && pathname === '/api/dashboard') {
         const stats = buildStatsSnapshot(db, config, { includeHidden: true });
@@ -205,6 +218,10 @@ export function createLocalServer({ db, config, pricing, staticDir }) {
           only: Array.isArray(body.only) ? body.only : null,
           force: Boolean(body.force),
         });
+        if (summary.status !== 'ok') {
+          sendJson(res, 200, { ...summary, exportPath: null });
+          return;
+        }
         const exported = writeStatsSnapshot(db, config);
         sendJson(res, 200, { ...summary, exportPath: exported.outPath });
         return;

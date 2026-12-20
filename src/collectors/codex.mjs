@@ -1,3 +1,4 @@
+import { missingStatus, readJsonl } from './jsonl.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -5,7 +6,7 @@ import { estimateCostUsd } from '../core/config.mjs';
 import { withReadOnlySqliteCopy } from '../core/db.mjs';
 import { normalizeTokens, sha256Short, toLocalDate } from '../core/normalize.mjs';
 
-function walkCodexRollouts(codexDir) {
+function walkCodexRollouts(codexDir, onError) {
   const out = [];
   for (const sub of ['sessions', 'archived_sessions']) {
     const dir = path.join(codexDir, sub);
@@ -17,6 +18,7 @@ function walkCodexRollouts(codexDir) {
       try {
         entries = fs.readdirSync(cur, { withFileTypes: true });
       } catch {
+        onError();
         continue;
       }
       for (const ent of entries) {
@@ -74,7 +76,7 @@ export const codexCollector = {
     if (!codexDir || !fs.existsSync(codexDir)) {
       return {
         collector: this.id,
-        status: 'ok',
+        status: missingStatus(db, this.id),
         filesScanned: 0,
         filesSkipped: 0,
         eventsUpserted: 0,
@@ -84,8 +86,10 @@ export const codexCollector = {
     }
 
     const threadMeta = loadThreadMetadata(codexDir);
-    const files = walkCodexRollouts(codexDir);
+    let readErrors = 0;
+    const files = walkCodexRollouts(codexDir, () => readErrors++);
 
+    let incrementalFiles = 0;
     let filesScanned = 0;
     let filesSkipped = 0;
     let eventsUpserted = 0;
@@ -93,13 +97,13 @@ export const codexCollector = {
     let malformedLines = 0;
     let skippedZeroBreakdown = 0;
     let forkedMissingLastUsage = 0;
-    const seenEventKeysAcrossFiles = new Set();
 
     for (const filePath of files) {
       let stat;
       try {
         stat = fs.statSync(filePath);
       } catch {
+        readErrors++;
         continue;
       }
 
@@ -110,9 +114,16 @@ export const codexCollector = {
       }
 
       filesScanned++;
+      const before = malformedLines;
+      let chunk;
       let rawText;
       try {
-        rawText = readRolloutText(filePath);
+        if (filePath.endsWith('.zst')) {
+          rawText = readRolloutText(filePath);
+        } else {
+          chunk = readJsonl(db, this.id, filePath, stat, force ? null : cp);
+          rawText = chunk.text;
+        }
       } catch {
         malformedLines++;
         continue;
@@ -140,7 +151,9 @@ export const codexCollector = {
 
       const events = [];
       const lines = rawText.split(/\r?\n/);
-      const fileHash = sha256Short(filePath);
+      if (chunk?.state) {
+        ({ sessionId, currentModel, isForked, hasValidBaseline, segmentIdx, prevCum } = chunk.state);
+      }
 
       // Pre-scan first turn_context model so early token_count lines before turn_context never fall back to 'unknown'
       if (currentModel === 'unknown') {
@@ -162,6 +175,10 @@ export const codexCollector = {
         let obj;
         try {
           obj = JSON.parse(line);
+          if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+            malformedLines++;
+            continue;
+          }
         } catch {
           malformedLines++;
           continue;
@@ -295,11 +312,8 @@ export const codexCollector = {
           hasValidBaseline = true;
 
           const occurredAt = obj.timestamp || new Date(stat.mtimeMs).toISOString();
-          let eventKey = `codex:${sessionId}:s${segmentIdx}:${curTotal}`;
-          if (seenEventKeysAcrossFiles.has(eventKey)) {
-            eventKey = `${eventKey}:${fileHash}`;
-          }
-          seenEventKeysAcrossFiles.add(eventKey);
+          // An archived copy has the same identity, independently of its file path.
+          const eventKey = `codex:${sessionId}:s${segmentIdx}:${curTotal}`;
           events.push({
             event_key: eventKey,
             occurred_at: occurredAt,
@@ -322,10 +336,19 @@ export const codexCollector = {
         tokensAdded += res.tokensAdded;
       }
 
+      if (chunk?.lineOffset) incrementalFiles++;
       db.setFileCheckpoint(this.id, filePath, stat.size, Math.floor(stat.mtimeMs));
+      if (before === malformedLines) chunk?.save(lines.length, {
+        sessionId, currentModel, isForked, hasValidBaseline, segmentIdx, prevCum,
+      });
     }
 
     const diagnostics = [];
+    if (readErrors) diagnostics.push('Failed to read ' + readErrors + ' file(s) or directories');
+    if (!filesScanned && !filesSkipped && missingStatus(db, this.id) === 'partial') {
+      readErrors++;
+      diagnostics.push('Previously tracked logs are no longer available');
+    }
     if (malformedLines > 0) {
       diagnostics.push(`Skipped ${malformedLines} malformed/unreadable line(s) or archive(s)`);
     }
@@ -338,8 +361,9 @@ export const codexCollector = {
 
     return {
       collector: this.id,
-      status: 'ok',
+      status: readErrors || malformedLines ? 'partial' : 'ok',
       filesScanned,
+      incrementalFiles,
       filesSkipped,
       eventsUpserted,
       tokensAdded,
